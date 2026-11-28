@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /owner.html
+Disallow: /api/
+
+Sitemap: https://kemet-library.vercel.app/sitemap.xml

@@ -269,6 +269,7 @@ $('r-btn').onclick = async () => {
   if (r.ok) { showCode(r.data.code); }
   else if (r.data.error === 'bad_code') msg('r-msg', 'رمز الاستعادة غير صحيح', 'err');
   else if (r.data.error === 'locked') msg('r-msg', 'محاولات كثيرة — حاول بعد ' + r.data.retryMin + ' دقيقة', 'err');
+  else if (r.data.error === 'expired') msg('r-msg', 'انتهت صلاحية رمز الاستعادة (٩٠ يوم) — ادخل بكلمة السر وأنشئ رمز جديد من بطاقة الأمان', 'err');
   else if (r.data.error === 'no_code') msg('r-msg', 'لم يتم إنشاء رمز استعادة بعد — ادخل بكلمة السر وأنشئه من بطاقة الأمان', 'err');
   else if (r.data.error === 'weak') msg('r-msg', 'كلمة السر قصيرة (٦ أحرف على الأقل)', 'err');
   else msg('r-msg', 'حدث خطأ — حاول مرة أخرى', 'err');

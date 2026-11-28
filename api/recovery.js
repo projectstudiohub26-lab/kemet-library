@@ -1,3 +1,4 @@
+const RECOVERY_TTL_MS = 90 * 24 * 3600 * 1000; // a recovery code expires after 90 days
 const { CONFIG_PATH, LOCKS_PATH, sha256, scryptHash, makeRecoveryCode, sessionCookie, readJson, writeJson, isAuthed, crypto, ipKey, lockStatus, registerFail, clearIpLock } = require('./_lib');
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).end();
@@ -10,6 +11,7 @@ module.exports = async (req, res) => {
     if (!isAuthed(req)) return res.status(401).json({ error: 'auth' });
     const newCode = makeRecoveryCode();
     cfg.data.recoveryHash = sha256(newCode);
+    cfg.data.recoveryAt = Date.now();
     await writeJson(CONFIG_PATH, cfg.data);
     return res.json({ ok: true, code: newCode });
   }
@@ -34,7 +36,11 @@ module.exports = async (req, res) => {
       fresh = await readJson(CONFIG_PATH, null);
       if (!fresh.data || !fresh.data.passwordHash) return res.status(403).json({ error: 'not_configured' });
       const want = String(fresh.data.recoveryHash || '');
-      if (want && got.length === want.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) break;
+      if (want && got.length === want.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) {
+        const issued = Number(fresh.data.recoveryAt || fresh.data.setAt || 0);
+        if (!issued || Date.now() - issued > RECOVERY_TTL_MS) return res.status(403).json({ error: 'expired' });
+        break;
+      }
       if (attempt < 2) await new Promise(r => setTimeout(r, 1500));
       else if (!want) return res.status(403).json({ error: 'no_code' });
       else {
@@ -50,6 +56,7 @@ module.exports = async (req, res) => {
     delete fresh.data.fails; delete fresh.data.lockUntil;
     const newCode = makeRecoveryCode();
     fresh.data.recoveryHash = sha256(newCode);
+    fresh.data.recoveryAt = Date.now();
     await writeJson(CONFIG_PATH, fresh.data);
     const locks = (await readJson(LOCKS_PATH, null)).data || {};
     await clearIpLock(locks, key);
