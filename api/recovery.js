@@ -17,19 +17,26 @@ module.exports = async (req, res) => {
   // forgotten password: one-time code sets a new password and is replaced
   if (action === 'reset') {
     await new Promise(r => setTimeout(r, 700)); // slow down guessing
-    if (!cfg.data.recoveryHash) return res.status(403).json({ error: 'no_code' });
     const got = sha256(String(code || '').trim().toUpperCase());
-    const want = String(cfg.data.recoveryHash);
-    if (!(got.length === want.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want)))) {
-      return res.status(401).json({ error: 'bad_code' });
+    // blob reads can lag a fresh generate by seconds on some edges; re-read
+    // and retry on mismatch so a valid new code is not wrongly rejected
+    let fresh = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      fresh = await readJson(CONFIG_PATH, null);
+      if (!fresh.data || !fresh.data.passwordHash) return res.status(403).json({ error: 'not_configured' });
+      const want = String(fresh.data.recoveryHash || '');
+      if (want && got.length === want.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) break;
+      if (attempt < 2) await new Promise(r => setTimeout(r, 1500));
+      else if (!want) return res.status(403).json({ error: 'no_code' });
+      else return res.status(401).json({ error: 'bad_code' });
     }
     if (!password || String(password).length < 6) return res.status(400).json({ error: 'weak' });
     const nsalt = crypto.randomBytes(16).toString('hex');
-    cfg.data.passwordHash = nsalt + '$' + scryptHash(password, nsalt);
-    cfg.data.setAt = Date.now();
+    fresh.data.passwordHash = nsalt + '$' + scryptHash(password, nsalt);
+    fresh.data.setAt = Date.now();
     const newCode = makeRecoveryCode();
-    cfg.data.recoveryHash = sha256(newCode);
-    await writeJson(CONFIG_PATH, cfg.data);
+    fresh.data.recoveryHash = sha256(newCode);
+    await writeJson(CONFIG_PATH, fresh.data);
     sessionCookie(res);
     return res.json({ ok: true, code: newCode });
   }
