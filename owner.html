@@ -172,6 +172,14 @@ hr.sep { border: none; border-top: 1px solid var(--line); margin: 20px 0; }
       <div id="d-list"></div>
     </div>
     <div class="card">
+      <h2>النسخ الاحتياطي</h2>
+      <p class="notice" style="text-align:right;font-size:13px">نسخة كاملة من حالتك: منشوراتك (مع روابط الصور والفيديوهات)، تعديلاتك على المقالات، الأقسام التي أنشأتها، وسجل المحذوفات. الأرشيف الأصلي محفوظ أصلًا في الكود.</p>
+      <button class="ghost" id="b-dl">⬇ تنزيل نسخة احتياطية</button>
+      <div class="file-btn" id="b-upbtn" style="margin-top:10px">⬆ استعادة من نسخة</div>
+      <input type="file" id="b-up" accept="application/json,.json" class="hidden">
+      <div class="msg" id="b-msg"></div>
+    </div>
+    <div class="card">
       <h2>الأمان</h2>
       <label>كلمة السر الحالية</label>
       <input type="password" id="ch-cur" autocomplete="current-password">
@@ -533,6 +541,44 @@ $('c-btn').onclick = async () => {
     msg('c-msg', 'حدث خطأ — حاول مرة أخرى', 'err');
   }
   $('c-btn').disabled = false;
+};
+
+/* ---------- backup & restore ---------- */
+$('b-dl').onclick = async () => {
+  msg('b-msg', 'جاري تجهيز النسخة…', '');
+  const r = await fetch('/api/backup');
+  if (!r.ok) return msg('b-msg', 'حدث خطأ — حاول مرة أخرى', 'err');
+  const data = await r.json();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'kemet-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  msg('b-msg', 'تم تنزيل النسخة ✓', 'ok');
+};
+$('b-upbtn').onclick = () => $('b-up').click();
+$('b-up').onchange = async () => {
+  const f = $('b-up').files[0];
+  if (!f) return;
+  let data;
+  try { data = JSON.parse(await f.text()); }
+  catch { $('b-up').value = ''; return msg('b-msg', 'الملف ليس نسخة احتياطية صالحة', 'err'); }
+  if (!data || data.app !== 'kemet-library-backup') {
+    $('b-up').value = '';
+    return msg('b-msg', 'الملف ليس نسخة احتياطية صالحة', 'err');
+  }
+  if (!confirm('الاستعادة تحل محل الحالة الحالية (المنشورات + التعديلات + الأقسام + المحذوفات). متابعة؟')) {
+    $('b-up').value = '';
+    return;
+  }
+  msg('b-msg', 'جاري الاستعادة…', '');
+  const r = await post('/api/backup', data);
+  $('b-up').value = '';
+  if (r.ok) {
+    msg('b-msg', 'تمت الاستعادة ✓ — تظهر للزوار خلال ثوانٍ', 'ok');
+    await loadLibrary(); refreshSections(); loadPosts();
+  } else msg('b-msg', 'فشلت الاستعادة — تأكد من الملف', 'err');
 };
 
 $('c-logout').onclick = async e => { e.preventDefault(); await post('/api/logout'); location.reload(); };
