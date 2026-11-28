@@ -397,7 +397,7 @@ function route() {
   const parts = h.split('/').filter(Boolean);
   window.scrollTo(0, 0);
   if (parts[0] === 's' && parts[1] !== undefined) return viewSeries(+parts[1]).catch(fail);
-  if (parts[0] === 'a' && parts[1]) return viewArticle(+parts[1]).catch(fail);
+  if (parts[0] === 'a' && parts[1]) return viewArticle(parts[1].startsWith('o') ? parts[1] : +parts[1]).catch(fail);
   if (parts[0] === 'q') return viewSearch(decodeURIComponent(parts.slice(1).join('/') || '')).catch(fail);
   return viewHome().catch(fail);
 }
