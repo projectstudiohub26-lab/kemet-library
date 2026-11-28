@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>إدارة المكتبة — مكتبة كيميت العظمي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0805; --card: #171208; --card2: #1f1809; --line: #3a2f16;
+  --gold: #d4af37; --gold2: #e8c96a; --gold-dim: #7a6425;
+  --text: #f0e6c8; --muted: #a89578;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Cairo', sans-serif; min-height: 100vh; }
+.wrap { max-width: 640px; margin: 0 auto; padding: 24px 16px 60px; }
+.head { text-align: center; padding: 18px 0 26px; border-bottom: 1px solid var(--line); margin-bottom: 26px; }
+.head h1 { font-family: 'Amiri', serif; color: var(--gold2); font-size: 28px; }
+.head p { color: var(--muted); font-size: 13px; margin-top: 6px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 18px; margin-bottom: 18px; }
+.card h2 { color: var(--gold2); font-size: 18px; margin-bottom: 14px; }
+label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 6px; }
+input[type=text], input[type=password], textarea, select {
+  width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+  color: var(--text); padding: 11px 13px; font-family: 'Cairo', sans-serif; font-size: 15px;
+}
+textarea { min-height: 220px; resize: vertical; line-height: 1.8; font-family: 'Amiri', serif; font-size: 17px; }
+input:focus, textarea:focus, select:focus { outline: none; border-color: var(--gold-dim); }
+button {
+  background: linear-gradient(135deg, #b8952c, var(--gold)); color: #1a1405; border: none;
+  font-family: 'Cairo', sans-serif; font-weight: 700; font-size: 15px;
+  padding: 12px 26px; border-radius: 10px; cursor: pointer; width: 100%; margin-top: 18px;
+}
+button:disabled { opacity: .5; cursor: default; }
+.ghost { background: transparent; border: 1px solid var(--gold-dim); color: var(--gold2); }
+.msg { text-align: center; font-size: 14px; min-height: 20px; margin-top: 12px; }
+.msg.err { color: #e08080; }
+.msg.ok { color: #9fd49f; }
+.hidden { display: none; }
+.media-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.media-item { position: relative; width: 82px; height: 82px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: var(--bg); }
+.media-item img, .media-item video { width: 100%; height: 100%; object-fit: cover; }
+.media-item .x { position: absolute; top: 3px; left: 3px; background: rgba(0,0,0,.7); color: #fff; border-radius: 50%; width: 20px; height: 20px; font-size: 12px; line-height: 20px; text-align: center; cursor: pointer; }
+.media-item .vid-mark { position: absolute; bottom: 3px; right: 3px; font-size: 11px; background: rgba(0,0,0,.7); padding: 1px 6px; border-radius: 6px; color: var(--gold2); }
+.progress { height: 6px; background: var(--bg); border-radius: 4px; overflow: hidden; margin-top: 10px; }
+.progress > div { height: 100%; background: var(--gold); width: 0; transition: width .2s; }
+.posts-list .p-item { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; background: var(--bg); }
+.p-item .p-title { font-weight: 700; color: var(--gold2); font-size: 15px; }
+.p-item .p-meta { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.p-item .p-del { color: #e08080; font-size: 12px; cursor: pointer; margin-top: 6px; display: inline-block; }
+.file-btn { display: block; text-align: center; border: 1px dashed var(--gold-dim); border-radius: 10px; padding: 14px; color: var(--gold2); font-size: 14px; cursor: pointer; margin-top: 14px; }
+a.back { color: var(--gold); font-size: 13px; text-decoration: none; }
+.notice { text-align: center; color: var(--muted); font-size: 14px; line-height: 2; }
+.notice a { color: var(--gold); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>𓇳 إدارة المكتبة</h1>
+    <p>واجهة خاصة بصاحب المكتبة — إضافة منشورات جديدة لأي قسم</p>
+  </div>
+
+  <div id="v-loading" class="card"><p class="notice">…</p></div>
+
+  <div id="v-noapi" class="card hidden">
+    <p class="notice">واجهة الإدارة متاحة فقط على رابط فيرسيل:<br><a href="https://kemet-library.vercel.app/owner.html">kemet-library.vercel.app/owner.html</a></p>
+  </div>
+
+  <div id="v-setup" class="card hidden">
+    <h2>الإعداد الأول — اختيار كلمة السر</h2>
+    <label>رمز الإعداد (يُستخدم مرة واحدة)</label>
+    <input type="text" id="s-token" autocomplete="off">
+    <label>كلمة السر الجديدة (٦ أحرف على الأقل)</label>
+    <input type="password" id="s-pass1" autocomplete="new-password">
+    <label>تأكيد كلمة السر</label>
+    <input type="password" id="s-pass2" autocomplete="new-password">
+    <button id="s-btn">حفظ وبدء الاستخدام</button>
+    <div class="msg" id="s-msg"></div>
+  </div>
+
+  <div id="v-login" class="card hidden">
+    <h2>تسجيل الدخول</h2>
+    <label>كلمة السر</label>
+    <input type="password" id="l-pass" autocomplete="current-password">
+    <button id="l-btn">دخول</button>
+    <div class="msg" id="l-msg"></div>
+  </div>
+
+  <div id="v-compose" class="hidden">
+    <div class="card">
+      <h2>منشور جديد</h2>
+      <label>القسم</label>
+      <select id="c-section"></select>
+      <label>العنوان (اختياري)</label>
+      <input type="text" id="c-title" placeholder="عنوان المنشور">
+      <label>النص</label>
+      <textarea id="c-text" placeholder="اكتب المنشور هنا…"></textarea>
+      <div class="file-btn" id="c-filebtn">📎 إضافة صور أو فيديوهات</div>
+      <input type="file" id="c-file" accept="image/*,video/*" multiple class="hidden">
+      <div class="media-list" id="c-media"></div>
+      <div class="progress hidden" id="c-progress"><div></div></div>
+      <button id="c-btn">نشر في المكتبة</button>
+      <div class="msg" id="c-msg"></div>
+    </div>
+    <div class="card">
+      <h2>منشوراتي</h2>
+      <div class="posts-list" id="c-posts"></div>
+    </div>
+    <p style="text-align:center;margin-top:10px">
+      <a class="back" href="/">← عرض المكتبة</a> &nbsp;·&nbsp; <a class="back" href="#" id="c-logout">تسجيل الخروج</a>
+    </p>
+  </div>
+</div>
+
+<script type="module">
+import { upload } from 'https://esm.sh/@vercel/blob@1.1.1/client';
+
+const $ = id => document.getElementById(id);
+const show = id => { for (const v of ['v-loading','v-noapi','v-setup','v-login','v-compose']) $(v).classList.add('hidden'); $(id).classList.remove('hidden'); };
+const msg = (id, t, cls) => { const e = $(id); e.textContent = t; e.className = 'msg ' + (cls || ''); };
+
+let status = null;
+try {
+  const r = await fetch('/api/status');
+  if (!r.ok) throw 0;
+  status = await r.json();
+} catch { show('v-noapi'); throw new Error('no api'); }
+
+if (!status.configured) show('v-setup');
+else if (!status.authed) show('v-login');
+else initComposer();
+
+async function post(url, body, method) {
+  const r = await fetch(url, {
+    method: method || 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {}),
+  });
+  const d = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, data: d };
+}
+
+$('s-btn').onclick = async () => {
+  const t = $('s-token').value.trim(), p1 = $('s-pass1').value, p2 = $('s-pass2').value;
+  if (p1 !== p2) return msg('s-msg', 'كلمتا السر غير متطابقتين', 'err');
+  $('s-btn').disabled = true;
+  const r = await post('/api/setup', { token: t, password: p1 });
+  $('s-btn').disabled = false;
+  if (r.ok) { msg('s-msg', 'تم الحفظ ✓', 'ok'); setTimeout(initComposer, 400); }
+  else if (r.data.error === 'bad_token') msg('s-msg', 'رمز الإعداد غير صحيح', 'err');
+  else if (r.data.error === 'weak') msg('s-msg', 'كلمة السر قصيرة (٦ أحرف على الأقل)', 'err');
+  else msg('s-msg', 'الإعداد تم من قبل — سجّل الدخول', 'err');
+};
+
+$('l-btn').onclick = doLogin;
+$('l-pass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+async function doLogin() {
+  $('l-btn').disabled = true;
+  const r = await post('/api/login', { password: $('l-pass').value });
+  $('l-btn').disabled = false;
+  if (r.ok) initComposer();
+  else msg('l-msg', 'كلمة السر غير صحيحة', 'err');
+}
+
+let sections = [], myPosts = [], pending = [];
+
+async function initComposer() {
+  show('v-compose');
+  try {
+    const m = await (await fetch('data/manifest.json')).json();
+    sections = m.series.map(s => s.name);
+    $('c-section').innerHTML = sections.map(s => `<option>${s}</option>`).join('');
+  } catch {}
+  loadPosts();
+}
+
+async function loadPosts() {
+  const r = await fetch('/api/posts');
+  if (!r.ok) return;
+  const d = await r.json();
+  myPosts = d.posts || [];
+  $('c-posts').innerHTML = myPosts.length ? myPosts.slice().reverse().map(p => `
+    <div class="p-item">
+      <div class="p-title">${esc(p.title || p.text.slice(0, 50))}</div>
+      <div class="p-meta">${esc(p.section)} · ${p.date} · ${p.media.length ? p.media.length + ' مرفقات' : 'بدون مرفقات'}</div>
+      <span class="p-del" data-id="${p.id}">حذف</span>
+    </div>`).join('') : '<p class="notice">لا منشورات بعد</p>';
+  for (const el of document.querySelectorAll('.p-del')) {
+    el.onclick = async () => {
+      if (!confirm('حذف هذا المنشور؟')) return;
+      await post('/api/posts', { id: el.dataset.id }, 'DELETE');
+      loadPosts();
+    };
+  }
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+$('c-filebtn').onclick = () => $('c-file').click();
+$('c-file').onchange = () => {
+  for (const f of $('c-file').files) pending.push(f);
+  $('c-file').value = '';
+  renderPending();
+};
+function renderPending() {
+  $('c-media').innerHTML = '';
+  pending.forEach((f, i) => {
+    const d = document.createElement('div');
+    d.className = 'media-item';
+    const url = URL.createObjectURL(f);
+    d.innerHTML = f.type.startsWith('video')
+      ? `<video src="${url}" muted></video><span class="vid-mark">فيديو</span><span class="x">✕</span>`
+      : `<img src="${url}"><span class="x">✕</span>`;
+    d.querySelector('.x').onclick = () => { pending.splice(i, 1); renderPending(); };
+    $('c-media').appendChild(d);
+  });
+}
+
+$('c-btn').onclick = async () => {
+  const text = $('c-text').value.trim();
+  if (!text) return msg('c-msg', 'اكتب نص المنشور أولاً', 'err');
+  $('c-btn').disabled = true;
+  msg('c-msg', 'جاري رفع المرفقات…', '');
+  const prog = $('c-progress');
+  try {
+    const media = [];
+    let done = 0;
+    if (pending.length) prog.classList.remove('hidden');
+    for (const f of pending) {
+      const blob = await upload('owner-media/' + Date.now() + '-' + f.name.replace(/[^\w.؀-ۿ-]+/g, '-'), f, {
+        access: 'public',
+        handleUploadUrl: '/api/upload',
+        onUploadProgress: p => { prog.firstElementChild.style.width = Math.round(((done + p.percentage / 100) / pending.length) * 100) + '%'; },
+      });
+      media.push({ url: blob.url, kind: f.type.startsWith('video') ? 'video' : 'image', name: f.name });
+      done++;
+    }
+    prog.classList.add('hidden');
+    msg('c-msg', 'جاري النشر…', '');
+    const r = await post('/api/posts', {
+      title: $('c-title').value.trim(),
+      section: $('c-section').value,
+      text, media,
+    });
+    if (!r.ok) throw new Error(r.data.error || 'fail');
+    msg('c-msg', 'تم النشر ✓ يظهر في المكتبة خلال ثوانٍ', 'ok');
+    $('c-text').value = ''; $('c-title').value = ''; pending = []; renderPending();
+    loadPosts();
+  } catch (e) {
+    msg('c-msg', 'حدث خطأ — حاول مرة أخرى', 'err');
+  }
+  $('c-btn').disabled = false;
+};
+
+$('c-logout').onclick = async e => { e.preventDefault(); await post('/api/logout'); location.reload(); };
+</script>
+</body>
+</html>

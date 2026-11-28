@@ -32,6 +32,27 @@ const manifest = () => cache.manifest || (cache.manifest = jget('data/manifest.j
 const titles = () => cache.titles || (cache.titles = jget('data/titles.json'));
 const artmap = () => cache.artmap || (cache.artmap = jget('data/artmap.json'));
 const seriesChunk = i => cache.series[i] || (cache.series[i] = jget(`data/series/s${i}.json`));
+
+/* owner posts (owner interface, Vercel) — merged read-only into the public views */
+const API_BASE = location.hostname === 'kemet-library.vercel.app' ? '' : 'https://kemet-library.vercel.app';
+let _ownerIdx = null;
+async function ownerPosts() {
+  if (_ownerIdx) return _ownerIdx;
+  try {
+    const r = await fetch(API_BASE + '/api/index-url', { cache: 'no-store' });
+    const { url } = await r.json();
+    if (!url) return _ownerIdx = [];
+    const d = await (await fetch(url, { cache: 'no-store' })).json();
+    _ownerIdx = (d.posts || []).map(p => ({
+      u: p.id, d: p.date, t: p.title, x: p.text, n: null, F: false, f: [],
+      s: '', g: false, v: [], c: [], V: false, p: [], _section: p.section,
+      _thumb: (p.media.find(m => m.kind === 'image') || {}).url || '',
+      _media: p.media || [],
+    }));
+  } catch (e) { _ownerIdx = []; }
+  return _ownerIdx;
+}
+const ownerFor = (all, name) => all.filter(p => p._section === name);
 function loadShards(onTick) {
   if (shardProgress.started) return Promise.resolve();
   shardProgress.started = true;
@@ -64,6 +85,7 @@ function footHTML(m) {
     <span class="glyph">𓋹 𓂀 𓆣 𓇳 𓅓</span>
     نسخة أرشيفية خاصة من منشورات صفحة «كيميت العظمي — خفايا وأسرار» ·
     ${arNum(m.total)} مقال في ${arNum(m.nseries)} قسمًا · النصوص كما نشرتها الصفحة
+    <br><a href="owner.html" style="color:inherit;opacity:.35;font-size:.7rem;text-decoration:none">𓋹 بوابة صاحب المكتبة</a>
   </footer>`;
 }
 
@@ -124,6 +146,10 @@ async function viewSeries(i, shown = 40) {
   if (!s) { location.hash = '#/'; return; }
   $app.innerHTML = '<div class="loading-screen"><span class="glyph spin-sun">𓇳</span><p>جاري تحميل السلسلة…</p></div>';
   const arts = await seriesChunk(i);
+  {
+    const own = ownerFor(await ownerPosts(), s.name);
+    if (s.desc) arts.unshift(...own); else arts.push(...own);
+  }
   $app.innerHTML = `
   <div class="page-head">
     <div class="crumb"><a href="#/">المكتبة</a> ‹ سلسلة</div>
@@ -145,11 +171,11 @@ async function viewSeries(i, shown = 40) {
           ${a.t && a.t !== s.name ? `<span class="a-snip">${snippet(a.x)}</span>` : ''}
           <span class="a-meta">
             <span class="chip">𓏞 ${fmtDate(a.d)}</span>
-            ${a.p.length ? `<span class="chip">𓏏 ${arNum(a.p.length)} صورة</span>` : ''}
-            ${(a.v.length || a.c.length || a.V) ? '<span class="chip">▶ فيديو</span>' : ''}
+            ${(a.p.length || (a._media || []).filter(m => m.kind === 'image').length) ? `<span class="chip">𓏏 ${arNum(a.p.length || a._media.filter(m => m.kind === 'image').length)} صورة</span>` : ''}
+            ${(a.v.length || a.c.length || a.V || (a._media || []).some(m => m.kind === 'video')) ? '<span class="chip">▶ فيديو</span>' : ''}
           </span>
         </span>
-        ${a.p.length ? `<img class="a-thumb" loading="lazy" src="img/${a.p[0]}.webp" alt="">` : ''}
+        ${(a.p.length || a._thumb) ? `<img class="a-thumb" loading="lazy" src="${a.p.length ? 'img/' + a.p[0] + '.webp' : a._thumb}" alt="">` : ''}
       </a>`;
     }).join('') + (shown < arts.length ? `<button class="more-btn" id="more">عرض المزيد — باقي ${arNum(arts.length - shown)}</button>` : '');
     revealIn(list);
@@ -161,7 +187,42 @@ async function viewSeries(i, shown = 40) {
 }
 
 /* ---------- article ---------- */
+async function viewOwnerArticle(uid) {
+  document.body.classList.add('reading');
+  setProgress(0);
+  const all = await ownerPosts();
+  const a = all.find(p => p.u === uid);
+  if (!a) { location.hash = '#/'; return; }
+  const paras = a.x.split(/\n+/).filter(p => p.trim());
+  $app.innerHTML = `
+  <div class="reader">
+    <nav class="reader-nav">
+      <a href="#/">المكتبة</a>
+      <span class="dim">منشور صاحب المكتبة</span>
+      <a href="#/">المكتبة</a>
+    </nav>
+    <article class="reader-card">
+      <header class="reader-head">
+        <div class="r-glyph glyph">𓋹 𓂀 𓋹</div>
+        <h1 class="reader-title">${esc(a.t || 'منشور')}</h1>
+        <div class="reader-meta">
+          <span class="m-chip">${esc(a._section)}</span>
+          <span class="m-chip">${fmtDate(a.d)}</span>
+        </div>
+      </header>
+      <div class="reader-text">${paras.map(p => `<p>${esc(p)}</p>`).join('')}</div>
+      ${a._media.filter(x => x.kind === 'image').length ? `<div class="reader-imgs">${a._media.filter(x => x.kind === 'image').map(x => `<img loading="lazy" src="${esc(x.url)}" alt="صورة من المنشور" data-lb>`).join('')}</div>` : ''}
+      ${a._media.filter(x => x.kind === 'video').length ? `<div class="reader-vids">${a._media.filter(x => x.kind === 'video').map(x => `<figure class="vid-embed"><video controls playsinline preload="metadata" src="${esc(x.url)}" style="width:100%;max-height:70vh;border-radius:14px;background:#000"></video></figure>`).join('')}</div>` : ''}
+    </article>
+  </div>`;
+  $app.querySelectorAll('img[data-lb]').forEach(img => {
+    img.addEventListener('click', () => openLB(img.src));
+  });
+  window.scrollTo(0, 0);
+}
+
 async function viewArticle(uid) {
+  if (String(uid).startsWith('o')) return viewOwnerArticle(String(uid));
   document.body.classList.add('reading');
   setProgress(0);
   const [m, am] = await Promise.all([manifest(), artmap()]);
