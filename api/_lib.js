@@ -52,6 +52,29 @@ function isAuthed(req) {
   if (sig.length !== want.length) return false;
   return crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want));
 }
+// The owner config (password hash, recovery hash) lives in a public-URL blob,
+// so its content is encrypted with a key derived from SESSION_SECRET. Old
+// plaintext configs are still read and are re-written encrypted on first read.
+function cfgKey() {
+  const s = process.env.SESSION_SECRET;
+  if (!s) return null;
+  return crypto.createHash('sha256').update('kemet-config-v1:' + s).digest();
+}
+function encryptCfg(data) {
+  const key = cfgKey();
+  if (!key) return data;
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const ct = Buffer.concat([c.update(JSON.stringify(data), 'utf8'), c.final()]);
+  return { enc: 1, iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), ct: ct.toString('base64') };
+}
+function decryptCfg(obj) {
+  const key = cfgKey();
+  if (!key) throw new Error('no key');
+  const d = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(obj.iv, 'base64'));
+  d.setAuthTag(Buffer.from(obj.tag, 'base64'));
+  return JSON.parse(Buffer.concat([d.update(Buffer.from(obj.ct, 'base64')), d.final()]).toString('utf8'));
+}
 async function readJson(pathname, fallback) {
   try {
     const { blobs } = await list({ prefix: pathname, limit: 5 });
@@ -59,11 +82,17 @@ async function readJson(pathname, fallback) {
     if (!b) return { url: null, data: fallback };
     const r = await fetch(b.downloadUrl || b.url, { cache: 'no-store' });
     if (!r.ok) return { url: b.url, data: fallback };
-    return { url: b.url, data: await r.json() };
+    let data = await r.json();
+    if (pathname === CONFIG_PATH && data) {
+      if (data.enc) data = decryptCfg(data);
+      else if (data.passwordHash && cfgKey()) await writeJson(pathname, data).catch(() => {});
+    }
+    return { url: b.url, data };
   } catch (e) { return { url: null, data: fallback }; }
 }
 async function writeJson(pathname, data) {
-  const b = await put(pathname, JSON.stringify(data), {
+  const body = pathname === CONFIG_PATH ? encryptCfg(data) : data;
+  const b = await put(pathname, JSON.stringify(body), {
     access: 'public', addRandomSuffix: false, allowOverwrite: true,
     contentType: 'application/json', cacheControlMaxAge: 0,
   });
