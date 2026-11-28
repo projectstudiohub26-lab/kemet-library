@@ -28,6 +28,20 @@ module.exports = async (req, res) => {
     return res.json({ ok: true, post, indexUrl: url });
   }
 
+  if (req.method === 'PUT') {
+    const { id, title, text, section } = req.body || {};
+    const p = idx.data.posts.find(x => x.id === id);
+    if (!p) return res.status(404).json({ error: 'not_found' });
+    if (text !== undefined) {
+      if (!String(text).trim()) return res.status(400).json({ error: 'empty' });
+      p.text = String(text).slice(0, 60000);
+    }
+    if (title !== undefined) p.title = String(title).trim().slice(0, 200);
+    if (section !== undefined && String(section).trim()) p.section = String(section).trim().slice(0, 60);
+    await writeJson(INDEX_PATH, idx.data);
+    return res.json({ ok: true, post: p });
+  }
+
   if (req.method === 'DELETE') {
     const { id } = req.body || {};
     const before = idx.data.posts.length;

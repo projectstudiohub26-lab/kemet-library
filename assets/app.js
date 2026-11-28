@@ -34,25 +34,58 @@ const artmap = () => cache.artmap || (cache.artmap = jget('data/artmap.json'));
 const seriesChunk = i => cache.series[i] || (cache.series[i] = jget(`data/series/s${i}.json`));
 
 /* owner posts (owner interface, Vercel) — merged read-only into the public views */
-const API_BASE = location.hostname === 'kemet-library.vercel.app' ? '' : 'https://kemet-library.vercel.app';
-let _ownerIdx = null;
-async function ownerPosts() {
-  if (_ownerIdx) return _ownerIdx;
+const API_BASE = location.hostname.endsWith('.vercel.app') ? '' : 'https://kemet-library.vercel.app';
+let _ownerData = null;
+async function ownerData() {
+  if (_ownerData) return _ownerData;
   try {
     const r = await fetch(API_BASE + '/api/index-url', { cache: 'no-store' });
-    const { url } = await r.json();
-    if (!url) return _ownerIdx = [];
-    const d = await (await fetch(url, { cache: 'no-store' })).json();
-    _ownerIdx = (d.posts || []).map(p => ({
-      u: p.id, d: p.date, t: p.title, x: p.text, n: null, F: false, f: [],
-      s: '', g: false, v: [], c: [], V: false, p: [], _section: p.section,
-      _thumb: (p.media.find(m => m.kind === 'image') || {}).url || '',
-      _media: p.media || [],
-    }));
-  } catch (e) { _ownerIdx = []; }
-  return _ownerIdx;
+    const { url, overridesUrl } = await r.json();
+    let posts = [], ov = {};
+    if (url) { const d = await (await fetch(url, { cache: 'no-store' })).json(); posts = d.posts || []; }
+    if (overridesUrl) { ov = await (await fetch(overridesUrl, { cache: 'no-store' })).json(); }
+    _ownerData = {
+      posts: posts.map(p => ({
+        u: p.id, d: p.date, t: p.title, x: p.text, n: null, F: false, f: [],
+        s: '', g: false, v: [], c: [], V: false, p: [], _section: p.section,
+        _thumb: (p.media.find(m => m.kind === 'image') || {}).url || '',
+        _media: p.media || [],
+      })),
+      del: new Set((ov.deleted || []).map(d => String(d.u))),
+      delList: ov.deleted || [],
+      edited: ov.edited || {},
+      series: (ov.series || []).map(x => x.name),
+    };
+  } catch (e) { _ownerData = { posts: [], del: new Set(), delList: [], edited: {}, series: [] }; }
+  return _ownerData;
 }
+const ownerPosts = async () => (await ownerData()).posts;
 const ownerFor = (all, name) => all.filter(p => p._section === name);
+// originals moved into series `name` by an owner edit
+async function editedInArticles(od, name) {
+  const out = [];
+  const am = await artmap();
+  for (const [u, e] of Object.entries(od.edited)) {
+    if (e.sec !== name || od.del.has(u)) continue;
+    const pos = am[u]; if (!pos) continue;
+    const arts = await seriesChunk(pos[0]);
+    const a = arts[pos[1]]; if (!a) continue;
+    out.push(Object.assign({}, a, { t: e.t || a.t, x: e.x || a.x }));
+  }
+  return out;
+}
+// visible articles of a static series: minus deleted, minus moved-out, edits applied
+function visibleArts(arts, od, name) {
+  return arts.filter(a => {
+    const u = String(a.u), e = od.edited[u];
+    if (od.del.has(u)) return false;
+    if (e && e.sec && e.sec !== name) return false;
+    return true;
+  }).map(a => {
+    const e = od.edited[String(a.u)];
+    return e ? Object.assign({}, a, { t: e.t || a.t, x: e.x || a.x }) : a;
+  });
+}
 function loadShards(onTick) {
   if (shardProgress.started) return Promise.resolve();
   shardProgress.started = true;
@@ -97,7 +130,27 @@ function snippet(text, n = 130) {
 /* ---------- home ---------- */
 async function viewHome() {
   document.body.classList.remove('reading');
-  const m = await manifest();
+  const [m0, od] = await Promise.all([manifest(), ownerData()]);
+  // live-adjust: deleted/moved articles and owner-created series
+  const movedIn = {}, movedOut = {}, delIn = {};
+  for (const d of od.delList) delIn[d.si] = (delIn[d.si] || 0) + 1;
+  for (const e of Object.values(od.edited)) {
+    if (e.si !== null && e.si !== undefined) movedOut[e.si] = (movedOut[e.si] || 0) + 1;
+    if (e.sec) movedIn[e.sec] = (movedIn[e.sec] || 0) + 1;
+  }
+  const m = Object.assign({}, m0, {
+    total: m0.total - od.del.size,
+    series: m0.series.map(x => Object.assign({}, x, {
+      n: x.n - (delIn[x.i] || 0) - (movedOut[x.i] || 0) + (movedIn[x.name] || 0),
+    })),
+  });
+  const customCards = od.series.filter(n => !m.series.some(x => x.name === n)).map((name, k) => ({
+    i: m.series.length + k, name,
+    n: ownerFor(od.posts, name).length + (movedIn[name] || 0),
+    desc: 'owner', oldest: '', newest: '',
+  }));
+  m.series = m.series.concat(customCards);
+  m.nseries = m.series.length;
   const years = m.series.map(s => s.oldest).filter(Boolean).sort()[0] || '';
   $app.innerHTML = `
   <section class="hero">
@@ -138,16 +191,26 @@ async function viewHome() {
 const BUCKETS = ['منشورات منفردة', 'متفرقات', 'صباح الخير', 'سكرين شوت', 'متفرقات للتاريخ'];
 const BUCKET = n => BUCKETS.includes(n);
 
+
 /* ---------- series ---------- */
 async function viewSeries(i, shown = 40) {
   document.body.classList.remove('reading');
-  const m = await manifest();
-  const s = m.series[i];
-  if (!s) { location.hash = '#/'; return; }
+  const [m, od] = await Promise.all([manifest(), ownerData()]);
+  const customNames = od.series.filter(n => !m.series.some(x => x.name === n));
+  let s, arts;
   $app.innerHTML = '<div class="loading-screen"><span class="glyph spin-sun">𓇳</span><p>جاري تحميل السلسلة…</p></div>';
-  const arts = await seriesChunk(i);
-  {
-    const own = ownerFor(await ownerPosts(), s.name);
+  if (i >= m.series.length) {
+    // owner-created series: owner posts + moved-in originals, newest first
+    const name = customNames[i - m.series.length];
+    if (!name) { location.hash = '#/'; return; }
+    s = { i, name, n: 0, desc: 'owner', oldest: '', newest: '' };
+    arts = ownerFor(od.posts, name).concat(await editedInArticles(od, name));
+    s.n = arts.length;
+  } else {
+    s = m.series[i];
+    if (!s) { location.hash = '#/'; return; }
+    arts = visibleArts(await seriesChunk(i), od, s.name);
+    const own = ownerFor(od.posts, s.name).concat(await editedInArticles(od, s.name));
     if (s.desc) arts.unshift(...own); else arts.push(...own);
   }
   $app.innerHTML = `
@@ -225,11 +288,14 @@ async function viewArticle(uid) {
   if (String(uid).startsWith('o')) return viewOwnerArticle(String(uid));
   document.body.classList.add('reading');
   setProgress(0);
-  const [m, am] = await Promise.all([manifest(), artmap()]);
+  const [m, am, od] = await Promise.all([manifest(), artmap(), ownerData()]);
+  if (od.del.has(String(uid))) { location.hash = '#/'; return; }
   const pos = am[String(uid)];
   if (!pos) { location.hash = '#/'; return; }
-  const [si, idx] = pos;
-  const arts = await seriesChunk(si);
+  const [si] = pos;
+  const arts = visibleArts(await seriesChunk(si), od, m.series[si].name);
+  const idx = arts.findIndex(x => String(x.u) === String(uid));
+  if (idx < 0) { location.hash = '#/'; return; }
   const a = arts[idx];
   const s = m.series[si];
   const prev = arts[idx - 1], next = arts[idx + 1];
@@ -246,7 +312,7 @@ async function viewArticle(uid) {
         <div class="r-glyph glyph">𓋹 𓂀 𓋹</div>
         <h1 class="reader-title">${esc(a.t || 'مقال')}</h1>
         <div class="reader-meta">
-          <span class="m-chip">${esc(s.name)}</span>
+          <span class="m-chip">${esc((od.edited[String(uid)] && od.edited[String(uid)].sec) || s.name)}</span>
           ${a.n ? `<span class="m-chip">مقال رقم ${arNum(a.n)}</span>` : ''}
           ${a.F ? '<span class="m-chip">الحلقة الأخيرة</span>' : ''}
           <span class="m-chip">${fmtDate(a.d)}</span>
@@ -321,6 +387,7 @@ async function viewSearch(qRaw) {
 }
 
 async function runSearch(qRaw, m, status) {
+  const od = await ownerData();
   const q = normQ(qRaw);
   const res = document.getElementById('results');
   if (!res) return;
@@ -345,6 +412,7 @@ async function runSearch(qRaw, m, status) {
 
   // titles first
   for (const [uid, si, t, d] of T) {
+    if (od.del.has(String(uid))) continue;
     const nt = normQ(t);
     if (words.every(w => nt.includes(w))) hits.push({ uid, si, t, d, snip: '', titleHit: true });
   }
@@ -353,7 +421,7 @@ async function runSearch(qRaw, m, status) {
     const seen = new Set(hits.map(h => h.uid));
     for (const sh of Object.values(cache.shards)) {
       for (const [uid, text] of Object.entries(sh)) {
-        if (seen.has(+uid)) continue;
+        if (seen.has(+uid) || od.del.has(String(uid))) continue;
         let at = -1, ok = true, first = -1;
         for (const w of words) {
           at = text.indexOf(w);

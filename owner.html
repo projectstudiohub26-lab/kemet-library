@@ -138,6 +138,40 @@ hr.sep { border: none; border-top: 1px solid var(--line); margin: 20px 0; }
       <div class="posts-list" id="c-posts"></div>
     </div>
     <div class="card">
+      <h2>الأقسام</h2>
+      <label>قسم جديد</label>
+      <input type="text" id="ns-name" placeholder="اسم القسم الجديد">
+      <button class="ghost" id="ns-btn">إنشاء القسم</button>
+      <div class="msg" id="ns-msg"></div>
+      <div id="ns-list"></div>
+    </div>
+    <div class="card">
+      <h2>تحرير أي مقال في المكتبة</h2>
+      <label>ابحث بالعنوان أو النص</label>
+      <input type="text" id="e-q" placeholder="كلمة أو جملة من المقال…">
+      <div class="msg" id="e-qstatus"></div>
+      <div id="e-results"></div>
+      <div id="e-panel" class="hidden">
+        <hr class="sep">
+        <p class="notice" id="e-meta" style="text-align:right"></p>
+        <label>العنوان</label>
+        <input type="text" id="e-title">
+        <label>النص</label>
+        <textarea id="e-text"></textarea>
+        <label>القسم</label>
+        <select id="e-section"></select>
+        <button id="e-save">حفظ التعديل</button>
+        <button class="ghost hidden" id="e-revert">استعادة النص الأصلي</button>
+        <button class="ghost" id="e-cancel">إلغاء</button>
+        <div class="msg" id="e-msg"></div>
+      </div>
+    </div>
+    <div class="card hidden" id="v-deleted">
+      <h2>المحذوفات من الأرشيف</h2>
+      <p class="notice" style="text-align:right;font-size:13px">محفوظة بالكامل — يمكن استعادة أي منها بضغطة.</p>
+      <div id="d-list"></div>
+    </div>
+    <div class="card">
       <h2>الأمان</h2>
       <label>كلمة السر الحالية</label>
       <input type="password" id="ch-cur" autocomplete="current-password">
@@ -249,10 +283,172 @@ async function initComposer() {
   try {
     const m = await (await fetch('data/manifest.json')).json();
     sections = m.series.map(s => s.name);
-    $('c-section').innerHTML = sections.map(s => `<option>${s}</option>`).join('');
+    await loadLibrary();
+    refreshSections();
   } catch {}
   loadPosts();
 }
+
+/* ---------- library management (any article, series) ---------- */
+let libOv = { deleted: [], edited: {}, series: [] };
+const normQ2 = s => String(s || '')
+  .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+  .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+  .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').toLowerCase().trim();
+
+async function loadLibrary() {
+  const r = await fetch('/api/library');
+  if (!r.ok) return;
+  libOv = await r.json();
+  $('ns-list').innerHTML = (libOv.series || []).map(s => `
+    <div class="p-item" style="margin-top:10px">
+      <div class="p-title">${esc(s.name)}</div>
+      <span class="p-del ns-del" data-name="${esc(s.name)}">حذف القسم</span>
+    </div>`).join('');
+  for (const el of document.querySelectorAll('.ns-del')) {
+    el.onclick = async () => {
+      if (!confirm('حذف قسم «' + el.dataset.name + '»؟')) return;
+      const r = await post('/api/library', { action: 'deleteSeries', name: el.dataset.name });
+      if (!r.ok && r.data.error === 'not_empty') msg('ns-msg', 'القسم غير فارغ — احذف أو انقل محتواه أولًا', 'err');
+      else if (!r.ok) msg('ns-msg', 'حدث خطأ', 'err');
+      else msg('ns-msg', 'تم حذف القسم ✓', 'ok');
+      await loadLibrary(); refreshSections();
+    };
+  }
+  const dl = libOv.deleted || [];
+  $('v-deleted').classList.toggle('hidden', !dl.length);
+  $('d-list').innerHTML = dl.map(d => `
+    <div class="p-item">
+      <div class="p-title">${esc((d.art && d.art.t) || 'مقال ' + d.u)}</div>
+      <div class="p-meta">${(d.art && d.art.d) || ''}</div>
+      <span class="p-del d-restore" style="color:#9fd49f" data-u="${d.u}">استعادة</span>
+    </div>`).join('');
+  for (const el of document.querySelectorAll('.d-restore')) {
+    el.onclick = async () => {
+      await post('/api/library', { action: 'restoreOriginal', u: el.dataset.u });
+      await loadLibrary();
+    };
+  }
+}
+
+function refreshSections() {
+  const custom = (libOv.series || []).map(s => s.name).filter(n => !sections.includes(n));
+  const all = sections.concat(custom);
+  for (const id of ['c-section', 'e-section']) {
+    const sel = $(id), cur = sel.value;
+    sel.innerHTML = all.map(s => `<option>${esc(s)}</option>`).join('');
+    if (cur && all.includes(cur)) sel.value = cur;
+  }
+}
+
+$('ns-btn').onclick = async () => {
+  const name = $('ns-name').value.trim();
+  if (!name) return msg('ns-msg', 'اكتب اسم القسم', 'err');
+  const r = await post('/api/library', { action: 'createSeries', name });
+  if (r.ok) { msg('ns-msg', 'تم إنشاء القسم ✓ — ظهر فورًا في المكتبة', 'ok'); $('ns-name').value = ''; }
+  else if (r.data.error === 'exists') msg('ns-msg', 'يوجد قسم بهذا الاسم', 'err');
+  else msg('ns-msg', 'حدث خطأ', 'err');
+  await loadLibrary(); refreshSections();
+};
+
+let T = null, SH = null;
+async function ensureIndex(onTick) {
+  if (!T) T = await (await fetch('data/titles.json')).json();
+  if (!SH) {
+    SH = {};
+    for (let i = 0; i < 8; i++) {
+      try { Object.assign(SH, await (await fetch(`data/search/sh${i}.json`)).json()); } catch {}
+      onTick && onTick(i + 1, 8);
+    }
+  }
+}
+let eTimer = null;
+$('e-q').addEventListener('input', () => {
+  clearTimeout(eTimer);
+  eTimer = setTimeout(runLibSearch, 300);
+});
+async function runLibSearch() {
+  const q = normQ2($('e-q').value);
+  const res = $('e-results'), st = $('e-qstatus');
+  if (q.length < 2) { res.innerHTML = ''; st.textContent = ''; return; }
+  st.textContent = 'جاري تجهيز الفهرس…';
+  await ensureIndex((l, t) => { st.textContent = `جاري تجهيز الفهرس… ${l}/${t}`; });
+  if (normQ2($('e-q').value) !== q) return;
+  const words = q.split(/\s+/).filter(Boolean);
+  const hits = [];
+  for (const [uid, si, t, d] of T) {
+    if (words.every(w => normQ2(t).includes(w))) hits.push({ uid, si, t, d });
+  }
+  const seen = new Set(hits.map(h => h.uid));
+  for (const [uid, text] of Object.entries(SH)) {
+    const u = +uid;
+    if (seen.has(u)) continue;
+    if (words.every(w => String(text).includes(w))) {
+      const te = T.find(x => x[0] === u);
+      if (te) hits.push({ uid: u, si: te[1], t: te[2], d: te[3] });
+    }
+    if (hits.length > 60) break;
+  }
+  st.textContent = hits.length ? hits.length + ' نتيجة' : 'لا نتائج';
+  res.innerHTML = hits.slice(0, 20).map(h => `
+    <div class="p-item">
+      <div class="p-title">${esc(h.t || '(بدون عنوان)')}</div>
+      <div class="p-meta">${esc(sections[h.si] || '')} · ${h.d || ''}${libOv.edited[h.uid] ? ' · معدَّل ✓' : ''}</div>
+      <span class="p-del p-e" style="color:var(--gold2)" data-u="${h.uid}" data-si="${h.si}">تعديل</span> ·
+      <span class="p-del p-x" data-u="${h.uid}" data-si="${h.si}">حذف</span>
+    </div>`).join('');
+  for (const el of res.querySelectorAll('.p-e')) {
+    el.onclick = () => openOriginalEditor(+el.dataset.u, +el.dataset.si);
+  }
+  for (const el of res.querySelectorAll('.p-x')) {
+    el.onclick = async () => {
+      if (!confirm('حذف هذا المقال من المكتبة؟ يمكن استعادته لاحقًا من سجل المحذوفات.')) return;
+      const r = await post('/api/library', { action: 'deleteOriginal', u: el.dataset.u, si: +el.dataset.si });
+      if (r.ok) { msg('e-qstatus', 'تم الحذف ✓ — تجده في سجل المحذوفات أسفل الصفحة', 'ok'); await loadLibrary(); }
+      else msg('e-qstatus', 'حدث خطأ', 'err');
+    };
+  }
+}
+
+let edCtx = null;
+async function openOriginalEditor(u, si) {
+  msg('e-qstatus', 'جاري جلب المقال…', '');
+  const arts = await (await fetch(`data/series/s${si}.json`)).json();
+  const a = arts.find(x => x.u === u);
+  if (!a) return msg('e-qstatus', 'تعذر جلب المقال', 'err');
+  const ov = libOv.edited[u];
+  msg('e-qstatus', '', '');
+  openEditor({ kind: 'original', u, si, title: (ov && ov.t) || a.t || '', text: (ov && ov.x) || a.x, section: (ov && ov.sec) || sections[si], edited: !!ov });
+}
+function openEditor(ctx) {
+  edCtx = ctx;
+  $('e-panel').classList.remove('hidden');
+  $('e-meta').textContent = ctx.kind === 'post' ? 'منشور من منشوراتك' : 'مقال أصلي رقم ' + ctx.u;
+  $('e-title').value = ctx.title || '';
+  $('e-text').value = ctx.text || '';
+  refreshSections();
+  $('e-section').value = ctx.section;
+  $('e-revert').classList.toggle('hidden', !(ctx.kind === 'original' && ctx.edited));
+  msg('e-msg', '', '');
+  $('e-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('e-cancel').onclick = () => { $('e-panel').classList.add('hidden'); edCtx = null; };
+$('e-save').onclick = async () => {
+  if (!edCtx) return;
+  const title = $('e-title').value, text = $('e-text').value, section = $('e-section').value;
+  $('e-save').disabled = true;
+  let r;
+  if (edCtx.kind === 'post') r = await post('/api/posts', { id: edCtx.id, title, text, section }, 'PUT');
+  else r = await post('/api/library', { action: 'editOriginal', u: edCtx.u, si: edCtx.si, title, text, section });
+  $('e-save').disabled = false;
+  if (r.ok) { msg('e-msg', 'تم الحفظ ✓ — ظهر التعديل في المكتبة', 'ok'); loadPosts(); loadLibrary(); }
+  else msg('e-msg', 'حدث خطأ — حاول مرة أخرى', 'err');
+};
+$('e-revert').onclick = async () => {
+  if (!edCtx || edCtx.kind !== 'original') return;
+  const r = await post('/api/library', { action: 'revertOriginal', u: edCtx.u });
+  if (r.ok) { msg('e-msg', 'عاد النص الأصلي ✓', 'ok'); $('e-revert').classList.add('hidden'); loadLibrary(); }
+};
 
 async function loadPosts() {
   const r = await fetch('/api/posts');
@@ -263,8 +459,14 @@ async function loadPosts() {
     <div class="p-item">
       <div class="p-title">${esc(p.title || p.text.slice(0, 50))}</div>
       <div class="p-meta">${esc(p.section)} · ${p.date} · ${p.media.length ? p.media.length + ' مرفقات' : 'بدون مرفقات'}</div>
-      <span class="p-del" data-id="${p.id}">حذف</span>
+      <span class="p-del" data-id="${p.id}">حذف</span> · <span class="p-del p-edit" style="color:var(--gold2)" data-id="${p.id}">تعديل</span>
     </div>`).join('') : '<p class="notice">لا منشورات بعد</p>';
+  for (const el of document.querySelectorAll('.p-edit')) {
+    el.onclick = () => {
+      const p = myPosts.find(x => x.id === el.dataset.id);
+      if (p) openEditor({ kind: 'post', id: p.id, title: p.title, text: p.text, section: p.section });
+    };
+  }
   for (const el of document.querySelectorAll('.p-del')) {
     el.onclick = async () => {
       if (!confirm('حذف هذا المنشور؟')) return;

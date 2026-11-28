@@ -4,6 +4,7 @@ const { put, list } = require('@vercel/blob');
 const PREFIX = (process.env.OWNER_PREFIX || 'owner').replace(/\/+$/, '') + '/';
 const INDEX_PATH = PREFIX + 'index.json';
 const CONFIG_PATH = PREFIX + 'config.json';
+const OVERRIDES_PATH = PREFIX + 'overrides.json';
 
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no I, L, O, 0, 1
 
@@ -68,4 +69,4 @@ async function writeJson(pathname, data) {
   });
   return b.url;
 }
-module.exports = { INDEX_PATH, CONFIG_PATH, sha256, scryptHash, makeRecoveryCode, sessionCookie, clearCookie, isAuthed, readJson, writeJson, crypto };
+module.exports = { INDEX_PATH, CONFIG_PATH, OVERRIDES_PATH, sha256, scryptHash, makeRecoveryCode, sessionCookie, clearCookie, isAuthed, readJson, writeJson, crypto };
