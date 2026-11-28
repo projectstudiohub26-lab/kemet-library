@@ -1,4 +1,4 @@
-const { CONFIG_PATH, sha256, scryptHash, makeRecoveryCode, sessionCookie, readJson, writeJson, isAuthed, crypto } = require('./_lib');
+const { CONFIG_PATH, LOCKS_PATH, sha256, scryptHash, makeRecoveryCode, sessionCookie, readJson, writeJson, isAuthed, crypto, ipKey, lockStatus, registerFail, clearIpLock } = require('./_lib');
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).end();
   const { action, code, password } = req.body || {};
@@ -14,13 +14,17 @@ module.exports = async (req, res) => {
     return res.json({ ok: true, code: newCode });
   }
 
-  // forgotten password: one-time code sets a new password and is replaced
+  // forgotten password: one-time code sets a new password and is replaced.
+  // Same per-IP lockout + loose global cap as login: a stranger hammering the
+  // form locks only their own IP, never the owner's.
   if (action === 'reset') {
     await new Promise(r => setTimeout(r, 700)); // slow down guessing
-    const now0 = Date.now();
-    const pre = await readJson(CONFIG_PATH, null);
-    if (pre.data && pre.data.lockUntil && pre.data.lockUntil > now0) {
-      return res.status(429).json({ error: 'locked', retryMin: Math.ceil((pre.data.lockUntil - now0) / 60000) });
+    const key = ipKey(req);
+    {
+      const locks = (await readJson(LOCKS_PATH, null)).data || {};
+      const now0 = Date.now();
+      const st = lockStatus(locks, key, now0);
+      if (st.locked) return res.status(429).json({ error: 'locked', retryMin: st.retryMin });
     }
     const got = sha256(String(code || '').trim().toUpperCase());
     // blob reads can lag a fresh generate by seconds on some edges; re-read
@@ -34,10 +38,8 @@ module.exports = async (req, res) => {
       if (attempt < 2) await new Promise(r => setTimeout(r, 1500));
       else if (!want) return res.status(403).json({ error: 'no_code' });
       else {
-        const fails = (fresh.data.fails || 0) + 1;
-        const upd = Object.assign({}, fresh.data, { fails });
-        if (fails >= 5) upd.lockUntil = Date.now() + Math.min(15 * 60e3 * Math.pow(2, fails - 5), 6 * 3600e3);
-        await writeJson(CONFIG_PATH, upd).catch(() => {});
+        const locks = (await readJson(LOCKS_PATH, null)).data || {};
+        await registerFail(locks, key, Date.now());
         return res.status(401).json({ error: 'bad_code' });
       }
     }
@@ -49,6 +51,8 @@ module.exports = async (req, res) => {
     const newCode = makeRecoveryCode();
     fresh.data.recoveryHash = sha256(newCode);
     await writeJson(CONFIG_PATH, fresh.data);
+    const locks = (await readJson(LOCKS_PATH, null)).data || {};
+    await clearIpLock(locks, key);
     sessionCookie(res);
     return res.json({ ok: true, code: newCode });
   }

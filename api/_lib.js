@@ -69,4 +69,68 @@ async function writeJson(pathname, data) {
   });
   return b.url;
 }
-module.exports = { INDEX_PATH, CONFIG_PATH, OVERRIDES_PATH, sha256, scryptHash, makeRecoveryCode, sessionCookie, clearCookie, isAuthed, readJson, writeJson, crypto };
+
+const LOCKS_PATH = PREFIX + 'locks.json';
+const LOCK_MAX_FAILS = 5;          // per-IP: failed logins before lockout
+const GLOBAL_MAX_FAILS_PER_HOUR = 300; // all IPs combined: slow down distributed guessing
+function lockMs(fails) { return Math.min(15 * 60e3 * Math.pow(2, fails - LOCK_MAX_FAILS), 6 * 3600e3); }
+// the rightmost x-forwarded-for entry is appended by the Vercel edge, so it
+// cannot be spoofed by the caller
+function clientIp(req) {
+  const xff = req.headers['x-forwarded-for'];
+  if (xff) {
+    const parts = String(xff).split(',').map(s => s.trim()).filter(Boolean);
+    if (parts.length) return parts[parts.length - 1];
+  }
+  if (req.headers['x-real-ip']) return String(req.headers['x-real-ip']).trim();
+  return 'unknown';
+}
+// IPs are stored only as keyed hashes so the locks blob never reveals them
+function ipKey(req) {
+  return crypto.createHmac('sha256', process.env.SESSION_SECRET || 'kemet-lock')
+    .update(clientIp(req)).digest('hex').slice(0, 24);
+}
+function pruneLocks(locks, now) {
+  const ips = locks.ips || {};
+  for (const k of Object.keys(ips)) {
+    const e = ips[k] || {};
+    if ((!e.fails || e.fails <= 0) && (!e.lockUntil || e.lockUntil <= now)) delete ips[k];
+  }
+  locks.ips = ips;
+  return locks;
+}
+// {locked, retryMin} when this IP (or the loose global cap) blocks the attempt
+function lockStatus(locks, key, now) {
+  const g = locks.global || {};
+  if (g.start && now - g.start < 3600e3 && (g.count || 0) >= GLOBAL_MAX_FAILS_PER_HOUR) {
+    return { locked: true, retryMin: Math.max(1, Math.ceil((g.start + 3600e3 - now) / 60000)) };
+  }
+  const e = (locks.ips || {})[key];
+  if (e && e.lockUntil && e.lockUntil > now) {
+    return { locked: true, retryMin: Math.ceil((e.lockUntil - now) / 60000) };
+  }
+  return { locked: false };
+}
+// one failed attempt: bump this IP's counter (locks it at 5, doubling, 6 h cap)
+// and the global hourly counter, then persist
+async function registerFail(locks, key, now) {
+  const ips = locks.ips || (locks.ips = {});
+  const e = ips[key] || { fails: 0 };
+  e.fails = (e.fails || 0) + 1;
+  if (e.fails >= LOCK_MAX_FAILS) e.lockUntil = now + lockMs(e.fails);
+  ips[key] = e;
+  let g = locks.global || {};
+  if (!g.start || now - g.start >= 3600e3) g = { start: now, count: 0 };
+  g.count = (g.count || 0) + 1;
+  locks.global = g;
+  pruneLocks(locks, now);
+  await writeJson(LOCKS_PATH, locks).catch(() => {});
+}
+async function clearIpLock(locks, key) {
+  if (locks.ips && locks.ips[key]) {
+    delete locks.ips[key];
+    await writeJson(LOCKS_PATH, locks).catch(() => {});
+  }
+}
+
+module.exports = { INDEX_PATH, CONFIG_PATH, OVERRIDES_PATH, LOCKS_PATH, lockStatus, registerFail, clearIpLock, ipKey, clientIp, sha256, scryptHash, makeRecoveryCode, sessionCookie, clearCookie, isAuthed, readJson, writeJson, crypto };
