@@ -5,10 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>مكتبة كيميت العظمي — خفايا وأسرار</title>
 <meta name="description" content="مكتبة كاملة بمقالات وسلاسل صفحة كيميت العظمي خفايا وأسرار منذ 2011">
+<meta property="og:site_name" content="مكتبة كيميت العظمي">
+<meta property="og:type" content="website">
+<meta property="og:title" content="مكتبة كيميت العظمي — خفايا وأسرار">
+<meta property="og:description" content="مكتبة كاملة بمقالات وسلاسل صفحة كيميت العظمي خفايا وأسرار منذ 2011">
+<meta property="og:image" content="https://kemet-library.vercel.app/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://kemet-library.vercel.app/assets/og-cover.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;600;700;800&family=Noto+Naskh+Arabic:wght@400;500;600&family=Noto+Sans+Egyptian+Hieroglyphs&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=5">
+<link rel="stylesheet" href="assets/app.css?v=6">
 <style>
 /* developer notice button + modal */
 #notice-btn {
@@ -67,6 +76,10 @@
     <span class="brand-sun glyph">𓇳</span>
     <span class="brand-name">مكتبة كيميت العظمي</span>
   </a>
+  <a id="favs-btn" href="#/favs" aria-label="المفضلة">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21c-5.5-3.8-9-7.3-9-11a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 3.7-3.5 7.2-9 11z"/></svg>
+    <span>المفضلة</span>
+  </a>
   <button id="search-btn" type="button" aria-label="بحث">
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
     <span>بحث</span>
@@ -86,7 +99,7 @@
     <div class="n-sig"></div>
   </div>
 </div>
-<script src="assets/app.js?v=7"></script>
+<script src="assets/app.js?v=8"></script>
 <script>
 (function () {
   const NOTICE = {"text": "بسم الله والصلاه والسلام على اشرف الخلق سيدنا محمد رسول الله وعلي اله وصحبه وسلم تسليما كثيرا.\nاللهم علمني ما ينفعني وانفعني بما علمتني \n{ فَتَعَـٰلَى ٱللَّهُ ٱلۡمَلِكُ ٱلۡحَقُّۗ وَلَا تَعۡجَلۡ بِٱلۡقُرۡءَانِ مِن قَبۡلِ أَن یُقۡضَىٰۤ إِلَیۡكَ وَحۡیُهُۥۖ وَقُل رَّبِّ زِدۡنِی عِلۡمࣰا }\n[سُورَةُ طه: ١١٤]\n\n{ قَالَ رَبِّ ٱشۡرَحۡ لِی صَدۡرِی (٢٥) وَیَسِّرۡ لِیۤ أَمۡرِی (٢٦) وَٱحۡلُلۡ عُقۡدَةࣰ مِّن لِّسَانِی (٢٧) یَفۡقَهُوا۟ قَوۡلِی (٢٨) }\n[سُورَةُ طه: ٢٥-٢٨]\n\n{ فَسَقَىٰ لَهُمَا ثُمَّ تَوَلَّىٰۤ إِلَى ٱلظِّلِّ فَقَالَ رَبِّ إِنِّی لِمَاۤ أَنزَلۡتَ إِلَیَّ مِنۡ خَیۡرࣲ فَقِیرࣱ }\n[سُورَةُ القَصَصِ: ٢٤]\n\nسبحان الله وبحمده سبحان الله العظيم \nسبحان الواحد الاحد \nسبحان الفرد الصمد \nسبحان من لا شريك له ولا ولد \nسبحان من لا ولي غيره ولا سند \nسبحان جابر القلوب\nسبحان علام الغيوب \nسبحان من جبر بلا طلب \nسبحان من جبر بلا سبب \n{ أَوَلَیۡسَ ٱلَّذِی خَلَقَ ٱلسَّمَـٰوَ ٰ⁠تِ وَٱلۡأَرۡضَ بِقَـٰدِرٍ عَلَىٰۤ أَن یَخۡلُقَ مِثۡلَهُمۚ بَلَىٰ وَهُوَ ٱلۡخَلَّـٰقُ ٱلۡعَلِیمُ (٨١) إِنَّمَاۤ أَمۡرُهُۥۤ إِذَاۤ أَرَادَ شَیۡـًٔا أَن یَقُولَ لَهُۥ كُن فَیَكُونُ (٨٢) فَسُبۡحَـٰنَ ٱلَّذِی بِیَدِهِۦ مَلَكُوتُ كُلِّ شَیۡءࣲ وَإِلَیۡهِ تُرۡجَعُونَ (٨٣) }\n[سُورَةُ يسٓ: ٨١-٨٣]\n\n\n\nاخيرا أوصيكم ونفسي بتقوى الله ", "signature": "رسالة المطور لك"};

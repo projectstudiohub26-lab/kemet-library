@@ -86,26 +86,110 @@ function visibleArts(arts, od, name) {
     return e ? Object.assign({}, a, { t: e.t || a.t, x: e.x || a.x }) : a;
   });
 }
-function loadShards(onTick) {
-  if (shardProgress.started) return Promise.resolve();
+/* progressive shard loader: 2 at a time, results rendered after each shard.
+   Nothing is fetched until the visitor actually searches. */
+function loadShardsProgressive(onShard) {
+  if (shardProgress.started) return;
   shardProgress.started = true;
-  const jobs = [];
-  for (let i = 0; i < 8; i++) {
-    jobs.push(jget(`data/search/sh${i}.json`).then(d => {
-      cache.shards[i] = d; shardProgress.loaded++;
-      if (onTick) onTick(shardProgress.loaded, 8);
-    }).catch(() => { cache.shards[i] = {}; shardProgress.loaded++; if (onTick) onTick(shardProgress.loaded, 8); }));
+  (async () => {
+    for (let i = 0; i < 8; i += 2) {
+      await Promise.all([i, i + 1].map(k =>
+        jget(`data/search/sh${k}.json`)
+          .then(d => { cache.shards[k] = d; })
+          .catch(() => { cache.shards[k] = {}; })
+      ));
+      shardProgress.loaded = Math.min(i + 2, 8);
+      if (onShard) onShard(shardProgress.loaded, 8);
+    }
+  })();
+}
+/* uid -> titles entry, built once: avoids rescanning 10k titles per hit */
+let _titleMap = null;
+async function titleMap() {
+  if (_titleMap) return _titleMap;
+  const T = await titles();
+  _titleMap = new Map(T.map(x => [String(x[0]), x]));
+  return _titleMap;
+}
+
+/* ---------- visitor device storage: favorites + continue reading ---------- */
+const FAVS_KEY = 'kemet:favs';
+const LAST_KEY = 'kemet:last';
+const getFavs = () => { try { return JSON.parse(localStorage.getItem(FAVS_KEY)) || []; } catch (e) { return []; } };
+const isFav = uid => getFavs().some(f => String(f.u) === String(uid));
+function toggleFav(entry) {
+  let favs = getFavs();
+  const i = favs.findIndex(f => String(f.u) === String(entry.u));
+  if (i >= 0) favs.splice(i, 1); else favs.unshift(Object.assign({ ts: Date.now() }, entry));
+  try { localStorage.setItem(FAVS_KEY, JSON.stringify(favs.slice(0, 500))); } catch (e) {}
+  return i < 0;
+}
+const getLast = () => { try { return JSON.parse(localStorage.getItem(LAST_KEY)); } catch (e) { return null; } };
+function saveLast(entry) {
+  try {
+    const cur = getLast() || {};
+    localStorage.setItem(LAST_KEY, JSON.stringify(Object.assign({}, cur, entry, { ts: Date.now() })));
+  } catch (e) {}
+}
+function toast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => t.classList.remove('show'), 2200);
+}
+/* share: static /a/<uid>.html pages carry per-article OG previews; owner posts share the reader link */
+async function shareArticle(uid, title) {
+  const isOwner = String(uid).startsWith('o');
+  const url = isOwner ? location.origin + '/#/a/' + uid : location.origin + '/a/' + uid + '.html';
+  if (navigator.share) {
+    try { await navigator.share({ title: title || 'مقال من مكتبة كيميت العظمي', url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
   }
-  return Promise.all(jobs);
+  try { await navigator.clipboard.writeText(url); toast('تم نسخ رابط المقال'); }
+  catch (e) { window.prompt('انسخ رابط المقال:', url); }
+}
+function readerActionsHTML(uid) {
+  const fav = isFav(uid);
+  return `<div class="reader-actions">
+    <button class="r-act" id="share-btn" type="button" aria-label="مشاركة المقال">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="10.7" x2="15.4" y2="6.3"/><line x1="8.6" y1="13.3" x2="15.4" y2="17.7"/></svg>
+      <span>مشاركة</span>
+    </button>
+    <button class="r-act ${fav ? 'is-fav' : ''}" id="fav-btn" type="button" aria-label="حفظ في المفضلة">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="${fav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21c-5.5-3.8-9-7.3-9-11a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 3.7-3.5 7.2-9 11z"/></svg>
+      <span>${fav ? 'في المفضلة' : 'مفضلة'}</span>
+    </button>
+  </div>`;
+}
+function wireReaderActions(uid, entry) {
+  const sb = document.getElementById('share-btn');
+  if (sb) sb.addEventListener('click', () => shareArticle(uid, entry.t));
+  const fb = document.getElementById('fav-btn');
+  if (fb) fb.addEventListener('click', () => {
+    const on = toggleFav(entry);
+    fb.classList.toggle('is-fav', on);
+    fb.querySelector('svg').setAttribute('fill', on ? 'currentColor' : 'none');
+    fb.querySelector('span').textContent = on ? 'في المفضلة' : 'مفضلة';
+    toast(on ? 'أضيف إلى المفضلة' : 'أزيل من المفضلة');
+  });
 }
 
 /* ---------- chrome ---------- */
 function setProgress(p) { $progress.style.width = (p * 100) + '%'; }
+let _posTm = null;
 window.addEventListener('scroll', () => {
   if (!document.body.classList.contains('reading')) return;
   const h = document.documentElement;
   const max = h.scrollHeight - h.clientHeight;
-  setProgress(max > 0 ? h.scrollTop / max : 0);
+  const frac = max > 0 ? h.scrollTop / max : 0;
+  setProgress(frac);
+  if (_posTm) return;
+  _posTm = setTimeout(() => {
+    _posTm = null;
+    const cur = getLast();
+    if (cur && document.body.classList.contains('reading')) saveLast({ pos: Math.round(frac * 1000) / 1000 });
+  }, 800);
 }, { passive: true });
 
 const observer = new IntersectionObserver(es => es.forEach(e => {
@@ -170,6 +254,8 @@ async function viewHome() {
     </div>
     <div class="search-status" id="home-q-status"></div>
   </div>
+  ${continueCardHTML()}
+  ${favStripHTML()}
   <div class="h-divider glyph">𓂀 𓋹 𓂀</div>
   <section class="section">
     <h3 class="section-title">السلاسل والأقسام</h3>
@@ -187,6 +273,70 @@ async function viewHome() {
   const q = document.getElementById('home-q');
   q.addEventListener('input', () => { location.hash = '#/q/' + encodeURIComponent(q.value); });
   q.addEventListener('focus', () => { if (q.value) location.hash = '#/q/' + encodeURIComponent(q.value); });
+  const dismiss = document.getElementById('continue-dismiss');
+  if (dismiss) dismiss.addEventListener('click', e => {
+    e.preventDefault();
+    try { localStorage.removeItem(LAST_KEY); } catch (err) {}
+    document.getElementById('continue-card').remove();
+  });
+}
+
+function continueCardHTML() {
+  const last = getLast();
+  if (!last || !last.u) return '';
+  const pct = Math.round((last.pos || 0) * 100);
+  return `<a class="continue-card reveal" id="continue-card" href="#/a/${last.u}">
+    <span class="c-glyph glyph">𓂀</span>
+    <span class="c-body">
+      <span class="c-kicker">تابع القراءة من حيث توقفت</span>
+      <span class="c-title">${esc(last.t || 'مقال')}</span>
+      <span class="c-meta">${fmtDate(last.d)}${pct > 1 ? ' · قرأت ' + arNum(pct) + '٪' : ''}</span>
+      <span class="c-bar"><span style="width:${pct}%"></span></span>
+    </span>
+    <button class="c-dismiss" id="continue-dismiss" type="button" aria-label="إخفاء">✕</button>
+  </a>`;
+}
+
+function favStripHTML() {
+  const favs = getFavs();
+  if (!favs.length) return '';
+  return `<section class="section fav-strip">
+    <h3 class="section-title"><a href="#/favs">المفضلة · ${arNum(favs.length)}</a></h3>
+    <div class="fav-strip-row">
+      ${favs.slice(0, 4).map(f => `<a class="fav-chip" href="#/a/${f.u}">${esc(f.t || 'مقال')}</a>`).join('')}
+      ${favs.length > 4 ? `<a class="fav-chip more" href="#/favs">+${arNum(favs.length - 4)}</a>` : ''}
+    </div>
+  </section>`;
+}
+
+/* ---------- favorites ---------- */
+async function viewFavs() {
+  document.body.classList.remove('reading');
+  const [m, od] = await Promise.all([manifest(), ownerData()]);
+  const favs = getFavs().filter(f => !od.del.has(String(f.u)));
+  $app.innerHTML = `
+  <div class="page-head">
+    <div class="crumb"><a href="#/">المكتبة</a> ‹ المفضلة</div>
+    <h2>المفضلة</h2>
+    <div class="p-meta">محفوظة على هذا الجهاز فقط · ${arNum(favs.length)} مقال</div>
+  </div>
+  <div class="h-divider glyph">𓆣 𓇳 𓆣</div>
+  <div class="art-list" id="fav-list">
+    ${favs.length ? favs.map(f => `
+      <div class="art-row fav-row">
+        <a class="a-body" href="#/a/${f.u}">
+          <span class="a-title">${esc(f.t || 'مقال')}</span>
+          <span class="a-meta"><span class="chip">𓏞 ${fmtDate(f.d)}</span>${f.sec ? `<span class="chip">${esc(f.sec)}</span>` : ''}</span>
+        </a>
+        <button class="fav-remove" data-u="${esc(String(f.u))}" type="button" aria-label="إزالة من المفضلة">✕</button>
+      </div>`).join('') : '<div class="loading-screen"><p>لا مفضلة بعد — افتح أي مقال واضغط «مفضلة».</p></div>'}
+  </div>
+  ${footHTML(m)}`;
+  $app.querySelectorAll('.fav-remove').forEach(b => b.addEventListener('click', () => {
+    toggleFav({ u: b.dataset.u });
+    toast('أزيل من المفضلة');
+    viewFavs();
+  }));
 }
 const BUCKETS = ['منشورات منفردة', 'متفرقات', 'صباح الخير', 'سكرين شوت', 'متفرقات للتاريخ'];
 const BUCKET = n => BUCKETS.includes(n);
@@ -273,15 +423,18 @@ async function viewOwnerArticle(uid) {
           <span class="m-chip">${fmtDate(a.d)}</span>
         </div>
       </header>
+      ${readerActionsHTML(uid)}
       <div class="reader-text">${paras.map(p => `<p>${esc(p)}</p>`).join('')}</div>
       ${a._media.filter(x => x.kind === 'image').length ? `<div class="reader-imgs">${a._media.filter(x => x.kind === 'image').map(x => `<img loading="lazy" src="${esc(x.url)}" alt="صورة من المنشور" data-lb>`).join('')}</div>` : ''}
       ${a._media.filter(x => x.kind === 'video').length ? `<div class="reader-vids">${a._media.filter(x => x.kind === 'video').map(x => `<figure class="vid-embed"><video controls playsinline preload="metadata" src="${esc(x.url)}" style="width:100%;max-height:70vh;border-radius:14px;background:#000"></video></figure>`).join('')}</div>` : ''}
     </article>
   </div>`;
+  wireReaderActions(uid, { u: uid, t: a.t || 'منشور', d: a.d, sec: a._section });
+  saveLast({ u: uid, t: a.t || 'منشور', d: a.d, pos: 0 });
+  window.scrollTo(0, 0);
   $app.querySelectorAll('img[data-lb]').forEach(img => {
     img.addEventListener('click', () => openLB(img.src));
   });
-  window.scrollTo(0, 0);
 }
 
 async function viewArticle(uid) {
@@ -319,6 +472,7 @@ async function viewArticle(uid) {
         </div>
         ${a.f.length ? `<div class="flag-note">ملاحظة أرشيفية: ${esc(a.f.join('، '))}</div>` : ''}
       </header>
+      ${readerActionsHTML(uid)}
       <div class="reader-text">${paras.map(p => `<p>${esc(p)}</p>`).join('')}</div>
       ${a.p.length ? `<div class="reader-imgs">${a.p.map(k => `<img loading="lazy" src="img/${k}.webp" alt="صورة من المقال" data-lb>`).join('')}</div>` : ''}
       ${(() => {
@@ -348,7 +502,15 @@ async function viewArticle(uid) {
     </nav>
   </div>
   ${footHTML(m)}`;
-  window.scrollTo(0, 0);
+  wireReaderActions(uid, { u: uid, si, t: a.t || snippet(a.x, 60), d: a.d, sec: s.name });
+  const last = getLast();
+  const back = last && String(last.u) === String(uid) && last.pos ? last.pos : 0;
+  saveLast({ u: uid, si, t: a.t || snippet(a.x, 60), d: a.d, pos: 0 });
+  if (back > 0.02) setTimeout(() => {
+    const h = document.documentElement;
+    window.scrollTo(0, back * (h.scrollHeight - h.clientHeight));
+  }, 350);
+  else window.scrollTo(0, 0);
   $app.querySelectorAll('img[data-lb]').forEach(img => {
     img.addEventListener('click', () => openLB(img.src));
   });
@@ -386,7 +548,9 @@ async function viewSearch(qRaw) {
   runSearch(qRaw, m, status);
 }
 
+let searchToken = 0;
 async function runSearch(qRaw, m, status) {
+  const token = ++searchToken;
   const od = await ownerData();
   const q = normQ(qRaw);
   const res = document.getElementById('results');
@@ -396,61 +560,69 @@ async function runSearch(qRaw, m, status) {
     status.textContent = q.length ? 'اكتب حرفين على الأقل' : '';
     return;
   }
-  status.textContent = shardProgress.loaded < 8
-    ? `جاري تجهيز فهرس البحث… ${arNum(shardProgress.loaded)}/${arNum(8)}`
-    : 'جاري البحث…';
-  const T = await titles();
-  await loadShards((l, t) => {
-    if (status && q.length >= 2 && l < t) status.textContent = `جاري تجهيز فهرس البحث… ${arNum(l)}/${arNum(t)}`;
-  });
-  if (normQ(document.getElementById('q').value) !== q) return; // query changed
-
   const words = q.split(/\s+/).filter(Boolean);
   const seriesName = i => m.series[i] ? m.series[i].name : '';
-  const hits = [];
-  const matchShard = shardProgress.loaded >= 8;
+  const T = await titles();
+  const tMap = await titleMap();
+  if (token !== searchToken) return;
 
-  // titles first
+  const render = (hits, partial) => {
+    if (token !== searchToken) return;
+    hits.sort((a, b) => (b.titleHit - a.titleHit) || ((b.d || '') < (a.d || '') ? -1 : 1));
+    const shown = hits.slice(0, 60);
+    status.textContent = (hits.length
+      ? `${arNum(hits.length)} نتيجة${hits.length > 60 ? ' — أفضل ' + arNum(60) + ' معروضة' : ''}`
+      : (partial ? '' : 'لا نتائج — جرّب كلمات أخرى'))
+      + (partial ? ` · يفحص النصوص… ${arNum(shardProgress.loaded)}/${arNum(8)}` : '');
+    res.innerHTML = shown.map(h => `
+      <a class="result-item" href="#/a/${h.uid}">
+        <span class="r-series">${esc(seriesName(h.si))}</span>
+        <div class="r-title">${esc(h.t || '(بدون عنوان)')}</div>
+        ${h.snip ? `<div class="r-snip">…${esc(h.snip.trim())}…</div>` : ''}
+        <div class="r-date">${fmtDate(h.d)}</div>
+      </a>`).join('');
+  };
+
+  // title hits render instantly, no shards needed
+  const titleHits = [];
   for (const [uid, si, t, d] of T) {
     if (od.del.has(String(uid))) continue;
     const nt = normQ(t);
-    if (words.every(w => nt.includes(w))) hits.push({ uid, si, t, d, snip: '', titleHit: true });
+    if (words.every(w => nt.includes(w))) titleHits.push({ uid, si, t, d, snip: '', titleHit: true });
   }
-  // full text
-  if (matchShard) {
-    const seen = new Set(hits.map(h => h.uid));
-    for (const sh of Object.values(cache.shards)) {
-      for (const [uid, text] of Object.entries(sh)) {
-        if (seen.has(+uid) || od.del.has(String(uid))) continue;
-        let at = -1, ok = true, first = -1;
-        for (const w of words) {
-          at = text.indexOf(w);
-          if (at === -1) { ok = false; break; }
-          if (first === -1) first = at;
-        }
-        if (!ok) continue;
-        const tEntry = T.find(x => x[0] === +uid);
-        if (!tEntry) continue;
-        const from = Math.max(0, first - 50);
-        let snip = text.slice(from, first + 110).split('\n').slice(1).join(' ') || text.slice(from, first + 110);
-        hits.push({ uid: +uid, si: tEntry[1], t: tEntry[2], d: tEntry[3], snip, titleHit: false });
-        if (hits.length > 400) break;
+  const partial = shardProgress.loaded < 8;
+  render(titleHits.concat(scanLoadedShards(words, od, tMap, titleHits)), partial);
+  if (partial) {
+    status.textContent = `يفحص النصوص… ${arNum(shardProgress.loaded)}/${arNum(8)}`;
+    loadShardsProgressive(() => {
+      if (token !== searchToken) return;
+      render(titleHits.concat(scanLoadedShards(words, od, tMap, titleHits)), shardProgress.loaded < 8);
+    });
+  }
+}
+
+function scanLoadedShards(words, od, tMap, titleHits) {
+  const seen = new Set(titleHits.map(h => String(h.uid)));
+  const out = [];
+  for (const sh of Object.values(cache.shards)) {
+    for (const [uid, text] of Object.entries(sh)) {
+      if (seen.has(uid) || od.del.has(uid)) continue;
+      let ok = true, first = -1;
+      for (const w of words) {
+        const at = text.indexOf(w);
+        if (at === -1) { ok = false; break; }
+        if (first === -1) first = at;
       }
-      if (hits.length > 400) break;
+      if (!ok) continue;
+      const tEntry = tMap.get(uid);
+      if (!tEntry) continue;
+      const from = Math.max(0, first - 50);
+      let snip = text.slice(from, first + 110).split('\n').slice(1).join(' ') || text.slice(from, first + 110);
+      out.push({ uid: +uid, si: tEntry[1], t: tEntry[2], d: tEntry[3], snip, titleHit: false });
+      if (out.length > 400) return out;
     }
   }
-  hits.sort((a, b) => (b.titleHit - a.titleHit) || ((b.d || '') < (a.d || '') ? -1 : 1));
-  const shown = hits.slice(0, 60);
-  status.textContent = hits.length
-    ? `${arNum(hits.length)} نتيجة${hits.length > 60 ? ' — أفضل ' + arNum(60) + ' معروضة' : ''}`
-    : 'لا نتائج — جرّب كلمات أخرى';
-  res.innerHTML = shown.map(h => `
-    <a class="result-item" href="#/a/${h.uid}">
-      <span class="r-series">${esc(seriesName(h.si))}</span>
-      <div class="r-title">${esc(h.t || '(بدون عنوان)')}</div>
-      ${h.snip ? `<div class="r-snip">…${esc(h.snip.trim())}…</div>` : ''}
-      <div class="r-date">${fmtDate(h.d)}</div>
-    </a>`).join('');
+  return out;
 }
 
 /* ---------- lightbox ---------- */
@@ -467,6 +639,7 @@ function route() {
   if (parts[0] === 's' && parts[1] !== undefined) return viewSeries(+parts[1]).catch(fail);
   if (parts[0] === 'a' && parts[1]) return viewArticle(parts[1].startsWith('o') ? parts[1] : +parts[1]).catch(fail);
   if (parts[0] === 'q') return viewSearch(decodeURIComponent(parts.slice(1).join('/') || '')).catch(fail);
+  if (parts[0] === 'favs') return viewFavs().catch(fail);
   return viewHome().catch(fail);
 }
 function fail(e) {
