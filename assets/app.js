@@ -194,11 +194,25 @@ async function viewArticle(uid) {
       </header>
       <div class="reader-text">${paras.map(p => `<p>${esc(p)}</p>`).join('')}</div>
       ${a.p.length ? `<div class="reader-imgs">${a.p.map(k => `<img loading="lazy" src="img/${k}.webp" alt="صورة من المقال" data-lb>`).join('')}</div>` : ''}
-      ${(a.v.length || a.c.length || a.V) ? `<div class="reader-vids">
-        ${a.v.map(v => `<a class="vid-chip" href="${esc(v)}" target="_blank" rel="noopener">فيديو المنشور على فيسبوك</a>`).join('')}
-        ${a.c.map(v => `<a class="vid-chip" href="${esc(v)}" target="_blank" rel="noopener">فيديو توثيقي من تعليق الصفحة</a>`).join('')}
-        ${!a.v.length && !a.c.length && a.V ? '<div class="vid-chip">المنشور فيه فيديو — الرابط غير محفوظ</div>' : ''}
-      </div>` : ''}
+      ${(() => {
+        const isDirect = u => /\/reel\/|\/videos\//.test(u);
+        const seen = new Set(); const direct = []; const links = [];
+        for (const [u, c] of [...a.v.map(u => [u, 0]), ...a.c.map(u => [u, 1])]) {
+          if (seen.has(u)) continue; seen.add(u);
+          (isDirect(u) ? direct : links).push([u, c]);
+        }
+        if (!direct.length && !links.length && !a.V) return '';
+        const label = c => c ? 'فيديو توثيقي من تعليق الصفحة' : 'فيديو المنشور';
+        return `<div class="reader-vids">
+        ${direct.map(([u, c]) => `<figure class="vid-embed">
+          <figcaption class="vid-cap">${label(c)}</figcaption>
+          <iframe loading="lazy" src="https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(u)}&show_text=false" scrolling="no" frameborder="0" allowfullscreen allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" title="${label(c)}"></iframe>
+          <a class="vid-chip" href="${esc(u)}" target="_blank" rel="noopener">فتح على فيسبوك ↗</a>
+        </figure>`).join('')}
+        ${links.map(([u]) => `<a class="vid-chip" href="${esc(u)}" target="_blank" rel="noopener">فيديو مرتبط على فيسبوك ↗</a>`).join('')}
+        ${!direct.length && !links.length && a.V ? '<div class="vid-chip">المنشور فيه فيديو — الرابط غير محفوظ</div>' : ''}
+      </div>`;
+      })()}
       ${a.s ? `<span class="reader-src"><a href="${esc(a.s)}" target="_blank" rel="noopener">${a.g ? 'الأصل على تلجرام' : 'الأصل على فيسبوك'} ↗</a></span>` : ''}
     </article>
     <nav class="reader-foot-nav">

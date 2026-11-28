@@ -252,7 +252,13 @@ button { font-family: var(--font-ui); cursor: pointer; }
   cursor: zoom-in; transition: transform .2s, box-shadow .2s; display: block;
 }
 .reader-imgs img:hover { transform: scale(1.015); box-shadow: 0 8px 26px rgba(0,0,0,.5); }
-.reader-vids { margin-top: 22px; display: flex; flex-direction: column; gap: 8px; }
+.reader-vids { margin-top: 22px; display: flex; flex-direction: column; gap: 14px; }
+.vid-embed { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.vid-cap { font-size: 13px; font-weight: 700; color: var(--gold2); }
+.vid-embed iframe {
+  width: 100%; height: min(72vh, 520px); border: 1px solid var(--line); border-radius: 14px;
+  background: #0a0805; display: block;
+}
 .vid-chip {
   display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 600;
   background: rgba(212,175,55,.08); border: 1px solid var(--gold-dim);
