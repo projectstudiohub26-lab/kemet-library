@@ -37,7 +37,7 @@ module.exports = async (req, res) => {
         const fails = (fresh.data.fails || 0) + 1;
         const upd = Object.assign({}, fresh.data, { fails });
         if (fails >= 5) upd.lockUntil = Date.now() + Math.min(15 * 60e3 * Math.pow(2, fails - 5), 6 * 3600e3);
-        writeJson(CONFIG_PATH, upd).catch(() => {});
+        await writeJson(CONFIG_PATH, upd).catch(() => {});
         return res.status(401).json({ error: 'bad_code' });
       }
     }

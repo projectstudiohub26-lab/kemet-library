@@ -24,7 +24,7 @@ module.exports = async (req, res) => {
     if (match(password || '', cfg.data.passwordHash)) {
       if (cfg.data.fails || cfg.data.lockUntil) {
         delete cfg.data.fails; delete cfg.data.lockUntil;
-        writeJson(CONFIG_PATH, cfg.data).catch(() => {});
+        await writeJson(CONFIG_PATH, cfg.data).catch(() => {});
       }
       sessionCookie(res);
       return res.json({ ok: true });
@@ -33,7 +33,7 @@ module.exports = async (req, res) => {
       const fails = (cfg.data.fails || 0) + 1;
       const upd = Object.assign({}, cfg.data, { fails });
       if (fails >= 5) upd.lockUntil = Date.now() + lockMs(fails);
-      writeJson(CONFIG_PATH, upd).catch(() => {});
+      await writeJson(CONFIG_PATH, upd).catch(() => {});
     }
     if (attempt < 2) await new Promise(r => setTimeout(r, 1500));
   }
