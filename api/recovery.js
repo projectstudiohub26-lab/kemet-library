@@ -17,6 +17,11 @@ module.exports = async (req, res) => {
   // forgotten password: one-time code sets a new password and is replaced
   if (action === 'reset') {
     await new Promise(r => setTimeout(r, 700)); // slow down guessing
+    const now0 = Date.now();
+    const pre = await readJson(CONFIG_PATH, null);
+    if (pre.data && pre.data.lockUntil && pre.data.lockUntil > now0) {
+      return res.status(429).json({ error: 'locked', retryMin: Math.ceil((pre.data.lockUntil - now0) / 60000) });
+    }
     const got = sha256(String(code || '').trim().toUpperCase());
     // blob reads can lag a fresh generate by seconds on some edges; re-read
     // and retry on mismatch so a valid new code is not wrongly rejected
@@ -28,12 +33,19 @@ module.exports = async (req, res) => {
       if (want && got.length === want.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) break;
       if (attempt < 2) await new Promise(r => setTimeout(r, 1500));
       else if (!want) return res.status(403).json({ error: 'no_code' });
-      else return res.status(401).json({ error: 'bad_code' });
+      else {
+        const fails = (fresh.data.fails || 0) + 1;
+        const upd = Object.assign({}, fresh.data, { fails });
+        if (fails >= 5) upd.lockUntil = Date.now() + Math.min(15 * 60e3 * Math.pow(2, fails - 5), 6 * 3600e3);
+        writeJson(CONFIG_PATH, upd).catch(() => {});
+        return res.status(401).json({ error: 'bad_code' });
+      }
     }
     if (!password || String(password).length < 6) return res.status(400).json({ error: 'weak' });
     const nsalt = crypto.randomBytes(16).toString('hex');
     fresh.data.passwordHash = nsalt + '$' + scryptHash(password, nsalt);
     fresh.data.setAt = Date.now();
+    delete fresh.data.fails; delete fresh.data.lockUntil;
     const newCode = makeRecoveryCode();
     fresh.data.recoveryHash = sha256(newCode);
     await writeJson(CONFIG_PATH, fresh.data);
