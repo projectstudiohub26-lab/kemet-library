@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>المترجم الهيروغليفي — مكتبة كيميت العظمي</title>
+<meta name="description" content="اكتب كلمة أو جملة بسيطة بالعربية أو الإنجليزية وشوفها بالكتابة المصرية القديمة الهيروغليفية بالمعنى، من قاموس موثّق.">
+<meta property="og:title" content="المترجم الهيروغليفي — مكتبة كيميت العظمي">
+<meta property="og:description" content="حوّل الكلمات والجمل البسيطة إلى كتابة مصرية قديمة بالمعنى، وليس بالحروف فقط.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>𓂀</text></svg>">
+<style>
+@font-face{font-family:'KemetHiero';src:url('font/NotoSansEgyptianHieroglyphs-Regular.ttf') format('truetype');font-display:swap}
+:root{--bg:#0d0b06;--card:#16120a;--gold:#d4af37;--gold2:#e9c86a;--ink:#e8dfc9;--mute:#9a8f74;--line:rgba(212,175,55,.35)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,'Noto Naskh Arabic',sans-serif}
+body{min-height:100vh;background:radial-gradient(1200px 500px at 50% -10%,rgba(212,175,55,.12),transparent),var(--bg)}
+.hiero{font-family:'KemetHiero','Noto Sans Egyptian Hieroglyphs','Segoe UI Historic',sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:22px 16px 80px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.back{color:var(--gold2);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600}
+.back:hover{border-color:var(--gold)}
+h1{font-family:Amiri,serif;font-size:34px;line-height:1.5;margin:14px 0 4px;color:var(--gold2);text-align:center}
+.orn{text-align:center;color:rgba(212,175,55,.7);font-size:26px;letter-spacing:8px;margin-bottom:4px}
+.sub{text-align:center;color:var(--mute);margin:0 0 20px;font-size:15px;line-height:1.9}
+.card{background:linear-gradient(180deg,#16120a,#0f0c07);border:1px solid var(--line);border-radius:18px;padding:18px}
+textarea{width:100%;min-height:96px;resize:vertical;background:#0b0905;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:inherit;font-size:20px;line-height:1.8}
+textarea:focus{outline:none;border-color:var(--gold)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.btn{font:inherit;font-weight:700;font-size:15px;cursor:pointer;border-radius:999px;padding:10px 20px;border:1px solid var(--gold);background:var(--gold);color:#1a1405}
+.btn.ghost{background:transparent;color:var(--gold2)}
+.btn:hover{filter:brightness(1.1)}
+.btn:disabled{opacity:.4;cursor:default}
+label.chk{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{background:rgba(212,175,55,.08);border:1px solid var(--line);color:var(--gold2);border-radius:999px;padding:5px 13px;font-size:14px;cursor:pointer;font-family:inherit}
+.chip:hover{border-color:var(--gold)}
+.hint{color:var(--mute);font-size:13.5px;line-height:1.9;margin-top:10px}
+#out{margin-top:18px;display:none}
+.big{direction:ltr;text-align:center;font-size:56px;line-height:1.5;word-spacing:.35em;padding:16px 8px;background:#0b0905;border:1px solid var(--line);border-radius:14px;color:#f3e7c3;overflow-wrap:anywhere}
+.big .w{display:inline-block;white-space:nowrap}
+.big .cart{border:2px solid var(--gold);border-radius:999px;padding:0 .35em;margin:0 .1em}
+.tools{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:14px 0}
+table{width:100%;border-collapse:collapse;margin-top:6px}
+th{color:var(--mute);font-weight:600;font-size:13px;text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid rgba(212,175,55,.12);vertical-align:middle;font-size:16px}
+td.g{font-size:34px;direction:ltr;text-align:center;min-width:88px;color:#f3e7c3}
+td.tr{direction:ltr;text-align:left;color:var(--gold2);font-family:'Noto Sans','Segoe UI',sans-serif;font-style:italic;font-size:15px}
+.tag{display:inline-block;border-radius:999px;font-size:12.5px;padding:2px 10px;border:1px solid var(--line);white-space:nowrap}
+.tag.dict{color:#9fd49b;border-color:rgba(120,200,120,.5)}
+.tag.phon{color:#f0b66b;border-color:rgba(240,182,107,.55)}
+.tag.num{color:#9ec5f0;border-color:rgba(130,170,230,.5)}
+.note{margin-top:12px;padding:12px 14px;border-radius:12px;font-size:14.5px;line-height:1.95}
+.note.warn{background:rgba(240,182,107,.09);border:1px solid rgba(240,182,107,.45);color:#f4d6a8}
+.note.info{background:rgba(212,175,55,.07);border:1px solid var(--line);color:var(--ink)}
+.foot{margin-top:26px;color:var(--mute);font-size:13px;line-height:2;text-align:center}
+.foot a{color:var(--gold2)}
+.edu{margin-top:18px;text-align:center;color:var(--mute);font-size:13.5px;border-top:1px dashed var(--line);padding-top:12px}
+@media(max-width:560px){h1{font-size:27px}.big{font-size:40px}td{font-size:15px}td.g{font-size:28px;min-width:60px}.btn{padding:9px 15px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="back" href="../">← مكتبة كيميت</a></div>
+  <div class="orn hiero">𓂀 𓇳 𓆣</div>
+  <h1>المترجم الهيروغليفي</h1>
+  <p class="sub">اكتب كلمة أو جملة بسيطة بالعربية أو الإنجليزية، وتظهر لك بالكتابة المصرية القديمة <b>بالمعنى</b>، مش مجرد حروف بحروف.<br>مثال: «مصر» تتكتب «كِمِت» زي ما سمّاها أهلها.</p>
+
+  <div class="card">
+    <textarea id="inp" placeholder="اكتب هنا… مثال: أكل محمد الخبز" spellcheck="false"></textarea>
+    <div class="row">
+      <button class="btn" id="go">ترجم</button>
+      <label class="chk"><input type="checkbox" id="cart" checked> اعرض الأسماء داخل خرطوش</label>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="hint">
+      الأسماء بتتكتب بالصوت لأن ماليهاش معنى، والكلمة اللي مش في القاموس بتتكتب بالصوت برضه مع تنبيه.<br>
+      لو عايز تفرض كلمة تتكتب كاسم، حطها بين أقواس مربعة مثل <b dir="auto">[سلمى]</b>.
+    </div>
+  </div>
+
+  <div id="out">
+    <div class="big hiero" id="big"></div>
+    <div class="tools">
+      <button class="btn" id="copy">نسخ النص</button>
+      <button class="btn ghost" id="png">تنزيل كصورة</button>
+    </div>
+    <div id="notes"></div>
+    <div class="card" style="margin-top:14px;padding:10px 12px">
+      <table><thead><tr><th>الكلمة</th><th style="text-align:center">الهيروغليفية</th><th style="text-align:left">النطق (حروف علمية)</th><th>النوع</th></tr></thead><tbody id="rows"></tbody></table>
+    </div>
+  </div>
+
+  <div class="edu">الترجمة تعليمية تقريبية مبنية على قاموس كلمات شائعة وتركيب جمل بسيطة، وليست ترجمة آلية كاملة. القاموس بيكبر تدريجيا.</div>
+  <div class="foot">
+    الكلمات والعلامات مأخوذة من بيانات أكاديمية مفتوحة: <a href="https://thesaurus-linguae-aegyptiae.de/" target="_blank" rel="noopener">Thesaurus Linguae Aegyptiae (أكاديمية برلين)</a>،
+    وقاموس <a href="https://huggingface.co/datasets/AhmedElTaher/ancient-egyptian-multilingual-premium" target="_blank" rel="noopener">Vygus / ancient-egyptian-multilingual</a> (CC BY-SA 4.0)، وخط Noto Sans Egyptian Hieroglyphs (SIL OFL).
+    المعاني العربية بنيناها يدويا فوق القاموس.
+  </div>
+</div>
+
+<script>
+const D = {"entries":[{"ar0":"مصر","tr":"km.t","g":"𓆎𓅓𓏏𓊖","pos":"n","en":["egypt","kemet","black land"]},{"ar0":"أرض","tr":"tꜣ","g":"𓇾𓈇𓏤","pos":"n","en":["land","earth","country","ground"]},{"ar0":"ماء","tr":"mw","g":"𓈗","pos":"n","en":["water"]},{"ar0":"بيت","tr":"pr","g":"𓉐𓏤","pos":"n","en":["house","home"]},{"ar0":"ملك","tr":"nsw","g":"𓇓𓏏𓈖𓅆","pos":"n","en":["king"]},{"ar0":"فرعون","tr":"pr-ꜥꜣ","g":"𓉻𓉐𓉐𓅆","pos":"n","en":["pharaoh"]},{"ar0":"إله","tr":"nṯr","g":"𓊹","pos":"n","en":["god","deity"]},{"ar0":"إلهة","tr":"nṯr.t","g":"𓊹𓂋𓏏𓈒𓏥","pos":"n","en":["goddess"]},{"ar0":"رع","tr":"rꜥ","g":"𓇳","pos":"n","en":["ra","sun"]},{"ar0":"قمر","tr":"ꞽꜥḥ","g":"𓇋𓂝𓎛𓇹","pos":"n","en":["moon"]},{"ar0":"نجمة","tr":"sbꜣ","g":"𓇼","pos":"n","en":["star"]},{"ar0":"سماء","tr":"p.t","g":"𓊪𓏏𓇯","pos":"n","en":["sky","heaven"]},{"ar0":"جبل","tr":"ḏw","g":"𓈋","pos":"n","en":["mountain"]},{"ar0":"صحراء","tr":"ḫꜣs.t","g":"𓈉𓏏𓏤","pos":"n","en":["desert","hill country"]},{"ar0":"مدينة","tr":"nw.t","g":"𓏌𓏏𓊖","pos":"n","en":["city","town","village"]},{"ar0":"معبد","tr":"ḥw.t-nṯr","g":"𓊹𓉗𓏏𓉐","pos":"n","en":["temple"]},{"ar0":"قصر","tr":"ꜥḥ","g":"𓉥","pos":"n","en":["palace"]},{"ar0":"باب","tr":"ꜥꜣ","g":"𓉻𓏛","pos":"n","en":["door","gate"]},{"ar0":"طريق","tr":"wꜣ.t","g":"𓈐𓏏𓏤","pos":"n","en":["road","way","path"]},{"ar0":"حقل","tr":"ꜣḥ.t","g":"𓄿𓎛𓏏𓈇𓏥","pos":"n","en":["field","farmland"]},{"ar0":"خبز","tr":"tʾ","g":"𓏏𓏐","pos":"n","en":["bread"]},{"ar0":"بيرة","tr":"ḥnq.t","g":"𓏊","pos":"n","en":["beer"]},{"ar0":"لحم","tr":"ꞽwf","g":"𓇋𓏲𓆑𓄹𓏥","pos":"n","en":["meat","flesh"]},{"ar0":"طير","tr":"ꜣpd","g":"𓅿","pos":"n","en":["bird","fowl"]},{"ar0":"تمساح","tr":"msḥ","g":"𓅓𓋴𓎛𓆊","pos":"n","en":["crocodile"]},{"ar0":"رجل","tr":"z","g":"𓊃𓀀𓏤","pos":"n","en":["man"]},{"ar0":"امرأة","tr":"ḥm.t","g":"𓈞𓏏𓁐","pos":"n","en":["woman","wife"]},{"ar0":"أب","tr":"ꞽt","g":"𓇋𓏏𓆑𓀀","pos":"n","en":["father"]},{"ar0":"أم","tr":"mw.t","g":"𓅐𓏏𓁐","pos":"n","en":["mother"]},{"ar0":"ابن","tr":"zꜣ","g":"𓅭","pos":"n","en":["son"]},{"ar0":"بنت","tr":"zꜣ.t","g":"𓅭𓏏","pos":"n","en":["daughter"]},{"ar0":"أخ","tr":"sn","g":"𓌢𓀀","pos":"n","en":["brother"]},{"ar0":"أخت","tr":"sn.t","g":"𓌢𓏏𓁐","pos":"n","en":["sister"]},{"ar0":"صديق","tr":"smr","g":"𓋴𓍋","pos":"n","en":["friend"]},{"ar0":"شعب","tr":"rmṯ","g":"𓂋𓍿𓀀𓏥","pos":"n","en":["people","men"]},{"ar0":"كاتب","tr":"zẖꜣ.w","g":"𓏞","pos":"n","en":["scribe","writer"]},{"ar0":"جندي","tr":"mšꜥ","g":"𓀎𓀀𓏥","pos":"n","en":["soldier","army"]},{"ar0":"حاكم","tr":"ḥqꜣ","g":"𓋾","pos":"n","en":["ruler","governor"]},{"ar0":"سيد","tr":"nb","g":"𓎟","pos":"n","en":["lord","master","every","all"]},{"ar0":"خادم","tr":"bꜣk","g":"𓅡𓎡𓏲𓏛𓀜","pos":"n","en":["servant","slave"]},{"ar0":"رأس","tr":"tp","g":"𓁶","pos":"n","en":["head"]},{"ar0":"وجه","tr":"ḥr","g":"𓁷𓏤","pos":"n","en":["face"]},{"ar0":"عين","tr":"ꞽr.t","g":"𓁹𓏏𓏤","pos":"n","en":["eye"]},{"ar0":"أذن","tr":"msḏr","g":"𓄔𓏤","pos":"n","en":["ear"]},{"ar0":"أنف","tr":"fnḏ","g":"𓂊𓏤","pos":"n","en":["nose"]},{"ar0":"فم","tr":"rʾ","g":"𓂋𓏤","pos":"n","en":["mouth"]},{"ar0":"يد","tr":"ḏr.t","g":"𓂧𓏏𓏤","pos":"n","en":["hand"]},{"ar0":"ذراع","tr":"ꜥ","g":"𓂝","pos":"n","en":["arm"]},{"ar0":"قدم","tr":"rd","g":"𓂾","pos":"n","en":["foot","leg"]},{"ar0":"قلب","tr":"ꞽb","g":"𓄣𓏤","pos":"n","en":["heart"]},{"ar0":"جسد","tr":"ḥꜥ.w","g":"𓎛𓂝𓄼𓏥","pos":"n","en":["body"]},{"ar0":"دم","tr":"snf","g":"𓊃𓈖𓆑𓂐𓏥","pos":"n","en":["blood"]},{"ar0":"اسم","tr":"rn","g":"𓂋𓈖","pos":"n","en":["name"]},{"ar0":"حياة","tr":"ꜥnḫ","g":"𓋹","pos":"n","en":["life","live"]},{"ar0":"موت","tr":"mwt","g":"𓅓𓏏𓏱","pos":"n","en":["death","die"]},{"ar0":"سلام","tr":"ḥtp","g":"𓊵𓏏𓊪","pos":"n","en":["peace","offering","rest"]},{"ar0":"حب","tr":"mrw.t","g":"𓌻𓂋𓅱𓏏","pos":"n","en":["love"]},{"ar0":"جميل","tr":"nfr","g":"𓄤𓆑𓂋","pos":"adj","en":["beautiful","good","fine","perfect"]},{"ar0":"عظيم","tr":"wr","g":"𓅨𓂋","pos":"adj","en":["great","big","large"]},{"ar0":"كثير","tr":"ꜥšꜣ","g":"𓆈𓏏𓏥","pos":"adj","en":["many","much","numerous"]},{"ar0":"قوي","tr":"nḫt","g":"𓈖𓆱𓐍𓏏𓀜","pos":"adj","en":["strong","powerful"]},{"ar0":"حق","tr":"mꜣꜥ.t","g":"𓌳𓐙𓂝𓏏𓏯𓏛","pos":"n","en":["truth","justice","maat"]},{"ar0":"ليل","tr":"grḥ","g":"𓎼𓂋𓎛𓇱","pos":"n","en":["night"]},{"ar0":"يوم","tr":"hrw","g":"𓉔𓂋𓅱𓇳𓏤","pos":"n","en":["day"]},{"ar0":"سنة","tr":"rnp.t","g":"𓆳","pos":"n","en":["year"]},{"ar0":"أبدية","tr":"nḥḥ","g":"𓈖𓅘𓎛𓎛","pos":"n","en":["eternity","forever","eternal"]},{"ar0":"ذهب","tr":"nbw","g":"𓋞","pos":"n","en":["gold"]},{"ar0":"فضة","tr":"ḥḏ","g":"𓌉","pos":"n","en":["silver","white"]},{"ar0":"أحمر","tr":"dšr","g":"𓅟","pos":"adj","en":["red"]},{"ar0":"أبيض","tr":"ḥḏ","g":"𓌉","pos":"adj","en":["white"]},{"ar0":"أسود","tr":"km","g":"𓆎𓅓𓏛","pos":"adj","en":["black"]},{"ar0":"أخضر","tr":"wꜣḏ","g":"𓍯𓆓𓇅","pos":"adj","en":["green"]},{"ar0":"يأكل","tr":"wnm","g":"𓏶𓀁","pos":"v","en":["eat","ate"]},{"ar0":"يرى","tr":"mꜣꜣ","g":"𓌳𓁹𓄿𓄿","pos":"v","en":["see","saw","look"]},{"ar0":"يسمع","tr":"sḏm","g":"𓄔𓅓","pos":"v","en":["hear","heard","listen"]},{"ar0":"يقول","tr":"ḏd","g":"𓆓𓂧","pos":"v","en":["say","said","speak","tell"]},{"ar0":"يذهب","tr":"šm","g":"𓈝𓅓𓂻","pos":"v","en":["go","went","walk"]},{"ar0":"يأتي","tr":"ꞽw","g":"𓇋𓏲","pos":"v","en":["come","came"]},{"ar0":"يأخذ","tr":"ꞽṯꜣ","g":"𓇋𓅷𓄿𓂷𓂡","pos":"v","en":["take","took","seize"]},{"ar0":"يكتب","tr":"zẖꜣ","g":"𓏞","pos":"v","en":["write","wrote"]},{"ar0":"يعرف","tr":"rḫ","g":"𓂋𓐍𓏛","pos":"v","en":["know","knew"]},{"ar0":"يقف","tr":"ꜥḥꜥ","g":"𓂝𓊢𓂝","pos":"v","en":["stand","stood","rise"]},{"ar0":"يفتح","tr":"wn","g":"𓃹𓈖","pos":"v","en":["open"]},{"ar0":"يمجد","tr":"dwꜣ","g":"𓇼𓄿𓀢","pos":"v","en":["worship","adore","praise"]},{"ar0":"يخاف","tr":"snd","g":"𓋴𓈖𓂧𓏯𓅾𓀁","pos":"v","en":["fear","afraid"]},{"ar0":"يضحك","tr":"ḥꜥꜥ","g":"𓎛𓂝𓂝𓀠𓏛","pos":"v","en":["laugh","rejoice"]},{"ar0":"يحكم","tr":"ḥqꜣ","g":"𓋾","pos":"v","en":["rule","govern"]},{"ar0":"يموت","tr":"mwt","g":"𓅓𓏏𓏱","pos":"v","en":["die","dies","died"]},{"ar0":"يغني","tr":"ḥsꞽ","g":"𓎛𓎿𓋴𓏭𓀁","pos":"v","en":["sing","song"]},{"ar0":"يرقص","tr":"ꞽbꜣ","g":"𓇋𓃀𓄿","pos":"v","en":["dance"]},{"ar0":"أنا","tr":"ꞽnk","g":"𓏌𓎡","pos":"p","en":["i","me"]},{"ar0":"أنت","tr":"ṯw","g":"𓍿𓅱","pos":"p","en":["you"]},{"ar0":"نحن","tr":"ꞽnn","g":"𓏎𓈖𓈖","pos":"p","en":["we","us"]},{"ar0":"في","tr":"m","g":"𓅓","pos":"p","en":["in","at","as","with","by"]},{"ar0":"إلى","tr":"r","g":"𓂋","pos":"p","en":["to","toward","at"]},{"ar0":"من","tr":"n","g":"𓈖","pos":"p","en":["to","for","of"]},{"ar0":"على","tr":"ḥr","g":"𓁷𓏤","pos":"p","en":["on","upon","above"]},{"ar0":"مع","tr":"ḥnꜥ","g":"𓎛𓈖𓂝","pos":"p","en":["with","and","together"]},{"ar0":"لا","tr":"nn","g":"𓂜𓈖","pos":"p","en":["no","not","not exist"]},{"ar0":"هذا","tr":"pn","g":"𓊪𓈖","pos":"p","en":["this"]},{"ar0":"نهر","tr":"ꞽtr.w","g":"𓇋𓏏𓂋𓅱𓈘","pos":"n","en":["river"]},{"ar0":"النيل الاعظم","tr":"ḥꜥp(ꞽ)","g":"𓎛𓂝𓊪𓈘","pos":"n","en":["nile god hapi","inundation"]},{"ar0":"مركب","tr":"dp.t","g":"𓂧𓊪𓏏𓊛","pos":"n","en":["boat","ship"]},{"ar0":"طفل","tr":"ẖrd","g":"𓄡𓂋𓂧𓀔𓀀","pos":"n","en":["child","kid"]},{"ar0":"حجر","tr":"ꞽnr","g":"𓇋𓈖𓂋𓊌","pos":"n","en":["stone"]},{"ar0":"يشرب","tr":"swrꞽ","g":"𓋴𓅨𓂋𓇋𓈗𓀁","pos":"v","en":["drink","drank"]},{"ar0":"يعمل","tr":"ꞽri̯","g":"𓁹","pos":"v","en":["do","did","make","made"]},{"ar0":"ينام","tr":"sḏr","g":"𓋴𓇥𓂋𓁀","pos":"v","en":["sleep","slept","lie"]},{"ar0":"يبني","tr":"qd","g":"𓐫𓂧𓈒","pos":"v","en":["build","built","shape"]},{"ar0":"يعطي","tr":"rdi̯","g":"𓂋𓂞","pos":"v","en":["give","gave","put","place","set"]},{"ar0":"يجلس","tr":"ḥmsi̯","g":"𓈞𓋴","pos":"v","en":["sit","sat","dwell"]},{"ar0":"يولد","tr":"msi̯","g":"𓄟","pos":"v","en":["born","birth","give birth"]},{"ar0":"يبكي","tr":"rmi̯","g":"𓂋𓅓𓁿","pos":"v","en":["weep","cry","tears"]},{"ar0":"هو","tr":"ntf","g":"𓈖𓏏𓆑","pos":"p","en":["he"]},{"ar0":"كتاب","tr":"mḏꜣ.t","g":"𓏛𓏏𓏤𓍼𓏤","pos":"n","en":["book","scroll","papyrus","document"]},{"ar0":"كلمة","tr":"mdw","g":"𓌃𓅓𓂧𓅱","pos":"n","en":["word","speech","speak","language","talk"]},{"ar0":"ظل","tr":"šw.t","g":"𓆄𓏏𓏤","pos":"n","en":["shadow","shade"]},{"ar0":"صحة","tr":"snb","g":"𓋴𓈖𓃀𓏛","pos":"n","en":["health","healthy"]},{"ar0":"حياة سعادة صحة","tr":"ꜥnḫ-wḏꜣ-snb","g":"𓋹𓍑𓋴","pos":"n","en":["hello","greetings","welcome","hi","life prosperity health"]},{"ar0":"نجاح","tr":"wḏꜣ","g":"𓏲𓍑𓄿𓏛","pos":"n","en":["prosperity","success","well-being"]},{"ar0":"فرح","tr":"ꜣw.t-ꞽb","g":"𓄫𓏏𓄣","pos":"n","en":["joy","happy","happiness"]},{"ar0":"شمال","tr":"mḥ.t","g":"𓎔𓏏","pos":"n","en":["north"]},{"ar0":"شرق","tr":"ꞽꜣb.t","g":"𓇋𓋁𓃀𓏏","pos":"n","en":["east"]},{"ar0":"غرب","tr":"ꞽmn.t","g":"𓋀𓏏𓈉","pos":"n","en":["west"]},{"ar0":"هواء","tr":"ṯꜣw","g":"𓊡𓏲","pos":"n","en":["air","wind","breath"]},{"ar0":"روح","tr":"bꜣ","g":"𓅡","pos":"n","en":["soul","spirit","ba"]},{"ar0":"كا","tr":"kꜣ","g":"𓂓","pos":"n","en":["ka","spirit double"]},{"ar0":"زيت","tr":"mrḥ.t","g":"𓌻𓂋𓎛𓏏𓏌𓏥","pos":"n","en":["oil","fat"]},{"ar0":"نبيذ","tr":"ꞽrp","g":"𓇋𓂋𓊪𓏉","pos":"n","en":["wine"]},{"ar0":"عسل","tr":"bꞽ.t","g":"𓆤𓏏𓏯𓏊𓏥","pos":"n","en":["honey"]},{"ar0":"لبن","tr":"ꞽrṯ.t","g":"𓇋𓂋𓍿𓏏𓏈","pos":"n","en":["milk"]},{"ar0":"بحيرة","tr":"š","g":"𓈙𓈇𓏤","pos":"n","en":["lake","pool","pond"]},{"ar0":"حديقة","tr":"ḥsp","g":"𓎛𓋴𓊪𓈇","pos":"n","en":["garden"]},{"ar0":"عقرب","tr":"srq.t","g":"𓆫","pos":"n","en":["scorpion"]},{"ar0":"حصان","tr":"ssm.t","g":"𓋴𓋴𓅓𓏏𓄜𓏥","pos":"n","en":["horse"]},{"ar0":"عمل","tr":"kꜣ.t","g":"𓂓𓏏𓏯𓏛𓏥","pos":"n","en":["work","job","task"]},{"ar0":"عيد","tr":"ḥꜣb","g":"𓉲𓎱","pos":"n","en":["festival","feast","celebration","party"]},{"ar0":"أوزوريس","tr":"wsꞽr","g":"𓁹𓊨𓀭","pos":"n","en":["osiris"]},{"ar0":"إيزيس","tr":"ꜣs.t","g":"𓊨𓏏𓆇𓅆","pos":"n","en":["isis"]},{"ar0":"حورس","tr":"ḥr.w","g":"𓅃","pos":"n","en":["horus"]},{"ar0":"ست","tr":"stẖ","g":"𓁣𓅆","pos":"n","en":["set","seth"]},{"ar0":"تحوت","tr":"ḏḥw.tꞽ","g":"𓅝","pos":"n","en":["thoth"]},{"ar0":"حتحور","tr":"ḥw.t-ḥr.w","g":"𓉗𓏏𓁷𓂋𓁐","pos":"n","en":["hathor"]},{"ar0":"آمون","tr":"ꞽmn","g":"𓇋𓏠𓈖𓅆","pos":"n","en":["amun","amon"]},{"ar0":"بتاح","tr":"ptḥ","g":"𓊪𓏏𓎛𓅆","pos":"n","en":["ptah"]},{"ar0":"سخمت","tr":"sḫm.t","g":"𓌂𓐍𓏏𓆇𓆗","pos":"n","en":["sekhmet"]},{"ar0":"سوبك","tr":"sbk","g":"𓋴𓃀𓎡","pos":"n","en":["sobek"]},{"ar0":"نوت","tr":"nw.t","g":"𓏌𓏏𓇯","pos":"n","en":["nut"]},{"ar0":"جب","tr":"gb","g":"𓅬𓃀𓀭","pos":"n","en":["geb"]},{"ar0":"شو","tr":"šw","g":"𓈙𓆄𓅱","pos":"n","en":["shu"]},{"ar0":"آتون","tr":"ꞽtn","g":"𓇋𓏏𓈖𓇳𓅆","pos":"n","en":["aten","aton"]},{"ar0":"مين","tr":"mnw","g":"𓁤","pos":"n","en":["min"]},{"ar0":"معبد","tr":"ḥw.t-nṯr","g":"𓊹𓉗𓏏𓉐","pos":"n","en":["temple"]},{"ar0":"كاهن اعظم","tr":"ḥm-nṯr","g":"𓊹𓍛","pos":"n","en":["high priest","servant of god"]},{"ar0":"جلالة","tr":"ḥm","g":"𓍛𓏤𓅆","pos":"n","en":["majesty","servant"]},{"ar0":"ماعت","tr":"mꜣꜥ.t","g":"𓌳𓐙𓂝𓏏𓏯𓏛","pos":"n","en":["maat"]},{"ar0":"خير","tr":"nfr","g":"𓄤𓆑𓂋","pos":"adj","en":["good"]},{"ar0":"شاب","tr":"ḥwn","g":"𓎛𓃹𓈖𓄹","pos":"n","en":["youth","young man","lad"]},{"ar0":"شيخ","tr":"ꞽꜣw","g":"𓀗","pos":"n","en":["old","old man","elder","ancient"]},{"ar0":"قاضي","tr":"sꜣb","g":"𓋴𓄜𓃀","pos":"n","en":["judge"]},{"ar0":"مسلة","tr":"tḫn","g":"𓏏𓐍𓈖𓅞","pos":"n","en":["obelisk"]},{"ar0":"تمثال","tr":"twt","g":"𓏏𓅱𓏏𓀾𓏛","pos":"n","en":["statue","image"]},{"ar0":"سر","tr":"sštꜣ","g":"𓋴𓈙𓏏𓄿𓍔","pos":"n","en":["secret","mystery"]},{"ar0":"قوس","tr":"pḏ.t","g":"𓌔𓏏𓆱𓏥","pos":"n","en":["bow"]},{"ar0":"صباح","tr":"dwꜣ.w","g":"𓇼𓄿𓏲𓇳𓏤","pos":"n","en":["morning","tomorrow","dawn"]},{"ar0":"شهر","tr":"ꜣbd","g":"𓇹𓇼","pos":"n","en":["month"]},{"ar0":"ساعة","tr":"wnw.t","g":"𓃹𓈖𓏌𓏏𓇼𓇳𓏤","pos":"n","en":["hour"]},{"ar0":"يجلب","tr":"ꞽni̯","g":"𓏎𓈖","pos":"v","en":["bring","fetch","carry"]},{"ar0":"يرفع","tr":"fꜣi̯","g":"𓆑𓄿","pos":"v","en":["lift","raise","carry"]},{"ar0":"يحارب","tr":"ꜥḥꜣ","g":"𓂚","pos":"v","en":["fight","battle","war"]},{"ar0":"يدخل","tr":"ꜥq","g":"𓅧𓈎𓂻","pos":"v","en":["enter"]},{"ar0":"يخرج","tr":"pri̯","g":"𓉐𓂋","pos":"v","en":["go out","exit","come forth"]},{"ar0":"ينزل","tr":"ḫdi̯","g":"𓐍𓂧𓊛","pos":"v","en":["go down","descend"]},{"ar0":"يجد","tr":"gmi̯","g":"𓅠𓅓𓏛","pos":"v","en":["find","found"]},{"ar0":"ينظر","tr":"ptr","g":"𓊪𓏏𓂋𓆵","pos":"v","en":["look","behold"]},{"ar0":"يعيش","tr":"ꜥnḫ","g":"𓋹","pos":"v","en":["live","lived","alive"]},{"ar0":"يعيد","tr":"wḥm","g":"𓄙𓅓𓀁","pos":"v","en":["repeat","again"]},{"ar0":"يصبح","tr":"ḫpr","g":"𓆣𓂋","pos":"v","en":["become","be","happen","come into being"]},{"ar0":"يوجد هناك","tr":"wnn","g":"𓃹𓈖𓈖","pos":"v","en":["exist","be"]},{"ar0":"يريد","tr":"mri̯","g":"𓌻𓂋𓀁","pos":"v","en":["want","wish","desire"]},{"ar0":"يشرق","tr":"wbn","g":"𓅱𓃀𓈖𓆇","pos":"v","en":["rise","shine","rising"]},{"ar0":"واحد","tr":"wꜥ","g":"𓌡𓂝𓏤","pos":"n","en":["one","single"]},{"ar0":"ماذا","tr":"ꞽḫ","g":"𓇋𓐍𓏛","pos":"p","en":["what"]},{"ar0":"تحت","tr":"ẖr","g":"𓌨𓂋","pos":"p","en":["under","beneath"]},{"ar0":"خلف","tr":"ḥꜣ","g":"𓇉","pos":"p","en":["behind","around"]},{"ar0":"أمام","tr":"ḥꜣ.t","g":"𓄂𓏏","pos":"p","en":["front","before","beginning","first"]},{"ar0":"مثل","tr":"mꞽ","g":"𓏇𓇋","pos":"p","en":["like","as"]},{"ar0":"إذا","tr":"ꞽr","g":"𓇋𓂋","pos":"p","en":["if","as for"]},{"ar0":"يحب","tr":"mri̯","g":"𓌻𓂋𓀁","pos":"v","en":["loves","love","loved","like","likes","liked","adore"]},{"ar0":"ضمير ملكية","tr":"=ꞽ","g":"𓇋","pos":"poss","en":["my","mine"]},{"ar0":"ضمير ملكية","tr":"=k","g":"𓎡","pos":"poss","en":["your","yours"]},{"ar0":"ضمير ملكية","tr":"=f","g":"𓆑","pos":"poss","en":["his"]},{"ar0":"ضمير ملكية","tr":"=s","g":"𓋴","pos":"poss","en":["her","hers"]},{"ar0":"ضمير ملكية","tr":"=n","g":"𓈖","pos":"poss","en":["our","ours"]}],"ar":{"مصر":0,"كيميت":0,"الارض السوداء":0,"ارض":1,"بلد":1,"تراب":1,"الارض":1,"ماء":2,"مياه":2,"مويه":2,"بيت":3,"منزل":3,"دار":3,"بيوت":3,"ملك":4,"الملك":4,"ملوك":4,"فرعون":5,"الفرعون":5,"اله":6,"الاله":6,"معبود":6,"الهه":7,"ربه":7,"رع":8,"شمس":8,"الشمس":8,"راع":8,"قمر":9,"القمر":9,"نجمه":10,"نجم":10,"نجوم":10,"سماء":11,"السماء":11,"سما":11,"جبل":12,"جبال":12,"صحراء":13,"صحرا":13,"مدينه":14,"قريه":14,"بلده":14,"معبد":152,"هيكل":15,"قصر":16,"باب":17,"بوابه":17,"طريق":18,"درب":18,"شارع":18,"حقل":19,"مزرعه":19,"ارض زراعيه":19,"خبز":20,"عيش":175,"رغيف":20,"بيره":21,"جعه":21,"لحم":22,"طير":23,"طاير":23,"عصفور":23,"طيور":23,"تمساح":24,"رجل":25,"راجل":25,"الرجل":25,"امراه":26,"المراه":26,"سيده":26,"زوجه":26,"اب":27,"ابو":27,"والد":27,"ابي":27,"ام":28,"امي":28,"والده":28,"ماما":28,"ابن":29,"ولد":29,"بنت":30,"ابنه":30,"اخ":31,"اخو":31,"اخي":31,"شقيق":31,"اخت":32,"اخوات":32,"صديق":33,"صاحب":38,"رفيق":33,"شعب":34,"ناس":34,"بشر":34,"كاتب":35,"جندي":36,"محارب":36,"حاكم":37,"امير":37,"سيد":38,"رب":38,"كل":38,"خادم":39,"راس":40,"وجه":41,"عين":42,"عيون":42,"اذن":43,"ودن":43,"انف":44,"مناخير":44,"فم":45,"بقه":45,"يد":46,"ايد":46,"يدين":46,"ذراع":47,"قدم":48,"رجل الانسان":48,"قلب":49,"القلب":49,"فواد":49,"جسد":50,"جسم":50,"بدن":50,"دم":51,"اسم":52,"اسمي":52,"حياه":53,"الحياه":53,"عمر":53,"موت":54,"الموت":54,"وفاه":54,"سلام":55,"رضا":55,"هدوء":55,"قربان":55,"حب":56,"المحبه":56,"محبه":56,"عشق":188,"جميل":57,"جميله":57,"حلو":57,"طيب":57,"عظيم":58,"كبير":58,"عظيمه":58,"كبيره":58,"كثير":59,"وفير":59,"عديد":59,"قوي":60,"قوه":60,"شديد":60,"حق":61,"عدل":61,"حقيقه":61,"ماعت":155,"العداله":61,"ليل":62,"الليل":62,"يوم":63,"نهار":63,"النهار":63,"سنه":64,"عام":64,"السنه":64,"ابديه":65,"للابد":65,"الي الابد":65,"خلود":65,"ابدا":65,"ذهب":66,"دهب":66,"فضه":67,"احمر":68,"ابيض":69,"بيضاء":69,"اسود":70,"سوداء":70,"اخضر":71,"خضراء":71,"ياكل":72,"اكل":72,"تاكل":72,"اكلت":72,"ناكل":72,"يري":73,"يشوف":73,"راي":73,"شاف":73,"شفت":73,"تري":73,"يسمع":74,"سمع":74,"سمعت":74,"يقول":75,"قال":75,"قلت":75,"تقول":75,"يذهب":76,"ذهب الي":76,"راح":76,"يروح":76,"مشي":76,"يمشي":76,"ياتي":77,"جاء":77,"جا":77,"يجي":77,"اتي":77,"تعال":77,"ياخذ":78,"اخذ":78,"خد":78,"يخد":78,"استلم":78,"يكتب":79,"كتب":79,"كتبت":79,"يعرف":80,"عرف":80,"اعرف":80,"علم":80,"يعلم":80,"يقف":81,"وقف":81,"قام":81,"قف":81,"يفتح":82,"فتح":82,"افتح":82,"يمجد":83,"يعبد":83,"يصلي":83,"يخاف":84,"خاف":84,"خوف":84,"يضحك":85,"ضحك":85,"يحكم":86,"حكم":159,"يموت":87,"مات":87,"ميت":87,"يغني":88,"غني":88,"غناء":88,"يرقص":89,"رقص":89,"انا":90,"اني":90,"انت":91,"انتي":91,"نحن":92,"احنا":92,"في":93,"داخل":93,"ب":93,"الي":94,"ل":95,"نحو":94,"من":95,"لل":95,"علي":96,"فوق":96,"مع":97,"و":97,"وكمان":97,"كمان":97,"لا":98,"ليس":98,"مش":98,"ما":98,"لن":98,"هذا":99,"هذه":99,"ده":113,"دي":99,"هدا":99,"نهر":100,"النهر":100,"النيل الاعظم":101,"حابي":101,"فيضان":101,"مركب":102,"سفينه":102,"قارب":102,"مراكب":102,"طفل":103,"عيل":103,"ولد صغير":103,"اطفال":103,"حجر":104,"الحجر":104,"احجار":104,"يشرب":105,"شرب":105,"تشرب":105,"شربت":105,"نشرب":105,"يعمل":106,"عمل":135,"يفعل":106,"فعل":106,"صنع":106,"يصنع":106,"اعمل":106,"ينام":107,"نام":107,"نمت":107,"نايم":107,"يبني":108,"بني":108,"بنا":108,"بناء":108,"يعطي":109,"اعطي":109,"اداني":109,"يدي":109,"اعط":109,"منح":109,"يضع":109,"وضع":109,"يجلس":110,"جلس":110,"اقعد":110,"قعد":110,"يقعد":110,"جالس":110,"يولد":111,"ولد في":111,"ولاده":111,"ولدت":111,"يلد":111,"تلد":111,"يبكي":112,"بكي":112,"بكاء":112,"يعيط":112,"عيط":112,"هو":113,"هوه":113,"كتاب":114,"الكتاب":114,"ورقه":114,"بردي":114,"وثيقه":114,"كلمه":115,"كلام":115,"لغه":115,"يتكلم":115,"تكلم":115,"يتحدث":115,"حديث":115,"خطاب":115,"ظل":116,"الظل":116,"ظلال":116,"صحه":117,"عافيه":117,"سلامه":117,"حياه سعاده صحه":118,"مرحبا":118,"اهلا":118,"اهلا وسهلا":118,"تحيه":118,"السلام":118,"نجاح":119,"ازدهار":119,"رخاء":119,"سعاده":119,"فرح":120,"فرحه":120,"سرور":120,"بهجه":120,"سعيد":120,"شمال":121,"الشمال":121,"شرق":122,"الشرق":122,"غرب":123,"الغرب":123,"هواء":124,"ريح":124,"رياح":124,"نسيم":124,"نفس":124,"روح":125,"الروح":125,"باء":125,"روح الانسان":125,"كا":126,"القرين":126,"قرين":126,"توام الروح":126,"زيت":127,"دهن":127,"زيت زيتون":127,"نبيذ":128,"خمر":128,"خمره":128,"عسل":129,"العسل":129,"لبن":130,"حليب":130,"بحيره":131,"بركه":131,"مستنقع":131,"حوض":131,"حديقه":132,"بستان":132,"جنينه":132,"عقرب":133,"حصان":134,"خيل":134,"فرس":134,"شغل":135,"وظيفه":135,"مهمه":135,"عيد":136,"احتفال":136,"مهرجان":136,"حفله":136,"اوزوريس":137,"اوزيريس":137,"ايزيس":138,"حورس":139,"ست":140,"سيت":140,"تحوت":141,"توت":141,"جحوتي":141,"حتحور":142,"حاتور":142,"امون":143,"بتاح":144,"سخمت":145,"سوبك":146,"سبك":146,"نوت":147,"جب":148,"شو":149,"اتون":150,"اخناتون":150,"مين":151,"كاهن اعظم":153,"الكاهن":153,"جلاله":154,"جلالته":154,"خادم الاله":154,"خير":156,"شاب":157,"شباب":157,"فتي":157,"غلام":157,"شيخ":158,"عجوز":158,"كبير السن":158,"مسن":158,"قديم":158,"عتيق":158,"قاضي":159,"قاض":159,"مسله":160,"مسلات":160,"تمثال":161,"تماثيل":161,"صنم":161,"سر":162,"اسرار":162,"سري":162,"خفايا":162,"غموض":162,"قوس":163,"القوس":163,"صباح":164,"فجر":164,"غدا":164,"بكره":164,"شهر":165,"الشهر":165,"ساعه":166,"الساعه":166,"يجلب":167,"جاب":167,"يجيب":167,"احضر":167,"يحضر":167,"يحمل":167,"يرفع":168,"رفع":168,"يشيل":168,"شال":168,"يحارب":169,"حارب":169,"يقاتل":169,"قاتل":169,"حرب":169,"معركه":169,"قتال":169,"يدخل":170,"دخل":170,"ادخل":170,"يخرج":171,"خرج":171,"اطلع":171,"يطلع":171,"ينزل":172,"نزل":172,"يبحر":172,"نزلت":172,"يجد":173,"وجد":173,"لقي":173,"يلاقي":173,"لاقي":173,"ينظر":174,"نظر":174,"يتطلع":174,"انظر":174,"شوف":174,"يعيش":175,"عاش":175,"احيا":175,"يحيا":175,"حي":175,"حيه":175,"عايش":175,"يعيد":176,"كرر":176,"يكرر":176,"تاني":176,"يصبح":177,"يكون":177,"كان":177,"اصبح":177,"بقي":177,"يبقي":177,"يوجد":177,"موجود":177,"وجد في":177,"يوجد هناك":178,"هناك":178,"كاين":178,"يريد":179,"اراد":179,"عايز":179,"اريد":179,"يتمني":179,"تمني":179,"يشرق":180,"شرق الشمس":180,"طلع الشمس":180,"شروق":180,"اشرق":180,"يضيء":180,"واحد":181,"وحيد":181,"واحده":181,"ماذا":182,"ايه":182,"اي":182,"ما هو":182,"تحت":183,"اسفل":183,"خلف":184,"وراء":184,"ورا":184,"امام":185,"قدام":185,"بدايه":185,"اول":185,"مثل":186,"زي":186,"ك":186,"كما":186,"اذا":187,"لو":187,"بالنسبه":187,"يحب":188,"يحبون":188,"احب":188,"بحب":188,"احبك":188,"تحب":188,"نحب":188,"محب":188,"يعشق":188,"احبه":188,"بحبك":188},"en":{"egypt":0,"kemet":0,"black land":0,"land":1,"earth":1,"country":1,"ground":1,"water":2,"house":3,"home":3,"king":4,"pharaoh":5,"god":6,"deity":6,"goddess":7,"ra":8,"sun":8,"moon":9,"star":10,"sky":11,"heaven":11,"mountain":12,"desert":13,"hill country":13,"city":14,"town":14,"village":14,"temple":152,"palace":16,"door":17,"gate":17,"road":18,"way":18,"path":18,"field":19,"farmland":19,"bread":20,"beer":21,"meat":22,"flesh":22,"bird":23,"fowl":23,"crocodile":24,"man":25,"woman":26,"wife":26,"father":27,"mother":28,"son":29,"daughter":30,"brother":31,"sister":32,"friend":33,"people":34,"men":34,"scribe":35,"writer":35,"soldier":36,"army":36,"ruler":37,"governor":37,"lord":38,"master":38,"every":38,"all":38,"servant":154,"slave":39,"head":40,"face":41,"eye":42,"ear":43,"nose":44,"mouth":45,"hand":46,"arm":47,"foot":48,"leg":48,"heart":49,"body":50,"blood":51,"name":52,"life":53,"live":175,"death":54,"die":87,"peace":55,"offering":55,"rest":55,"love":188,"beautiful":57,"good":156,"fine":57,"perfect":57,"great":58,"big":58,"large":58,"many":59,"much":59,"numerous":59,"strong":60,"powerful":60,"truth":61,"justice":61,"maat":155,"night":62,"day":63,"year":64,"eternity":65,"forever":65,"eternal":65,"gold":66,"silver":67,"white":69,"red":68,"black":70,"green":71,"eat":72,"ate":72,"see":73,"saw":73,"look":174,"hear":74,"heard":74,"listen":74,"say":75,"said":75,"speak":115,"tell":75,"go":76,"went":76,"walk":76,"come":77,"came":77,"take":78,"took":78,"seize":78,"write":79,"wrote":79,"know":80,"knew":80,"stand":81,"stood":81,"rise":180,"open":82,"worship":83,"adore":188,"praise":83,"fear":84,"afraid":84,"laugh":85,"rejoice":85,"rule":86,"govern":86,"dies":87,"died":87,"sing":88,"song":88,"dance":89,"i":90,"me":90,"you":91,"we":92,"us":92,"in":93,"at":94,"as":186,"with":97,"by":93,"to":95,"toward":94,"for":95,"of":95,"on":96,"upon":96,"above":96,"and":97,"together":97,"no":98,"not":98,"not exist":98,"this":99,"river":100,"nile god hapi":101,"inundation":101,"boat":102,"ship":102,"child":103,"kid":103,"stone":104,"drink":105,"drank":105,"do":106,"did":106,"make":106,"made":106,"sleep":107,"slept":107,"lie":107,"build":108,"built":108,"shape":108,"give":109,"gave":109,"put":109,"place":109,"set":140,"sit":110,"sat":110,"dwell":110,"born":111,"birth":111,"give birth":111,"weep":112,"cry":112,"tears":112,"he":113,"book":114,"scroll":114,"papyrus":114,"document":114,"word":115,"speech":115,"language":115,"talk":115,"shadow":116,"shade":116,"health":117,"healthy":117,"hello":118,"greetings":118,"welcome":118,"hi":118,"life prosperity health":118,"prosperity":119,"success":119,"well-being":119,"joy":120,"happy":120,"happiness":120,"north":121,"east":122,"west":123,"air":124,"wind":124,"breath":124,"soul":125,"spirit":125,"ba":125,"ka":126,"spirit double":126,"oil":127,"fat":127,"wine":128,"honey":129,"milk":130,"lake":131,"pool":131,"pond":131,"garden":132,"scorpion":133,"horse":134,"work":135,"job":135,"task":135,"festival":136,"feast":136,"celebration":136,"party":136,"osiris":137,"isis":138,"horus":139,"seth":140,"thoth":141,"hathor":142,"amun":143,"amon":143,"ptah":144,"sekhmet":145,"sobek":146,"nut":147,"geb":148,"shu":149,"aten":150,"aton":150,"min":151,"high priest":153,"servant of god":153,"majesty":154,"youth":157,"young man":157,"lad":157,"old":158,"old man":158,"elder":158,"ancient":158,"judge":159,"obelisk":160,"statue":161,"image":161,"secret":162,"mystery":162,"bow":163,"morning":164,"tomorrow":164,"dawn":164,"month":165,"hour":166,"bring":167,"fetch":167,"carry":168,"lift":168,"raise":168,"fight":169,"battle":169,"war":169,"enter":170,"go out":171,"exit":171,"come forth":171,"go down":172,"descend":172,"find":173,"found":173,"behold":174,"lived":175,"alive":175,"repeat":176,"again":176,"become":177,"be":178,"happen":177,"come into being":177,"exist":178,"want":179,"wish":179,"desire":179,"shine":180,"rising":180,"one":181,"single":181,"what":182,"under":183,"beneath":183,"behind":184,"around":184,"front":185,"before":185,"beginning":185,"first":185,"like":188,"if":187,"as for":187,"loves":188,"loved":188,"likes":188,"liked":188,"my":189,"mine":189,"your":190,"yours":190,"his":191,"her":192,"hers":192,"our":193,"ours":193}};
+const NUM = {1:'𓏺',2:'𓏻',3:'𓏼',4:'𓏽',5:'𓏾',6:'𓏿',7:'𓐀',8:'𓐁',9:'𓐂'};
+const AR_PH = {'ا':'𓄿','أ':'𓄿','إ':'𓄿','آ':'𓄿','ء':'𓇋','ئ':'𓇋','ؤ':'𓅱','ع':'𓂝','ب':'𓃀','ت':'𓏏','ة':'𓏏','ث':'𓍿','ج':'𓎼','ح':'𓎛','خ':'𓐍','د':'𓂧','ذ':'𓆓','ر':'𓂋','ز':'𓊃','س':'𓋴','ش':'𓈙','ص':'𓋴','ض':'𓂧','ط':'𓏏','ظ':'𓆓','غ':'𓎼','ف':'𓆑','ق':'𓈎','ك':'𓎡','ل':'𓃭','م':'𓅓','ن':'𓈖','ه':'𓉔','و':'𓅱','ي':'𓇌','ى':'𓇌','پ':'𓊪','چ':'𓍿','گ':'𓎼','ڤ':'𓆑'};
+const AR_TR = {'ا':'ꜣ','أ':'ꜣ','إ':'ꜣ','آ':'ꜣ','ء':'ꞽ','ئ':'ꞽ','ؤ':'w','ع':'ꜥ','ب':'b','ت':'t','ة':'t','ث':'ṯ','ج':'g','ح':'ḥ','خ':'ḫ','د':'d','ذ':'ḏ','ر':'r','ز':'z','س':'s','ش':'š','ص':'s','ض':'d','ط':'t','ظ':'ḏ','غ':'g','ف':'f','ق':'q','ك':'k','ل':'r','م':'m','ن':'n','ه':'h','و':'w','ي':'y','ى':'y','پ':'p','چ':'ṯ','گ':'g','ڤ':'f'};
+const EN_PH = {a:'𓄿',b:'𓃀',c:'𓎡',d:'𓂧',e:'𓇋',f:'𓆑',g:'𓎼',h:'𓉔',i:'𓇋',j:'𓆓',k:'𓎡',l:'𓃭',m:'𓅓',n:'𓈖',o:'𓅱',p:'𓊪',q:'𓈎',r:'𓂋',s:'𓋴',t:'𓏏',u:'𓅱',v:'𓆑',w:'𓅱',x:'𓎡𓋴',y:'𓇌',z:'𓊃'};
+const EN_TR = {a:'ꜣ',b:'b',c:'k',d:'d',e:'ꞽ',f:'f',g:'g',h:'h',i:'ꞽ',j:'ḏ',k:'k',l:'r',m:'m',n:'n',o:'w',p:'p',q:'q',r:'r',s:'s',t:'t',u:'w',v:'f',w:'w',x:'ks',y:'y',z:'z'};
+const EN_DI = {th:['𓍿','ṯ'],sh:['𓈙','š'],kh:['𓐍','ḫ'],ch:['𓍿','ṯ'],ph:['𓆑','f'],ck:['𓎡','k']};
+
+function normAr(s){
+  return s.replace(/[\u064b-\u065f\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/ڤ/g,'ف').trim();
+}
+const AR_RE=/[\u0600-\u06FF]/;
+function toEnDigits(s){return s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))}
+function tokenize(text){
+  const toks=[];
+  const re=/\[([^\]]+)\]|([\u0600-\u065F\u066A-\u06FF]+)|([A-Za-z']+)|([0-9٠-٩]+)/g;
+  let m,first=true;
+  while((m=re.exec(text))){
+    if(m[1]!==undefined){ m[1].split(/\s+/).filter(Boolean).forEach(w=>toks.push({t:w,forced:true})); }
+    else if(m[2]) toks.push({t:m[2],lang:'ar'});
+    else if(m[3]) toks.push({t:m[3],lang:'en',cap:/^[A-Z]/.test(m[3]),first:toks.length===0});
+    else toks.push({t:toEnDigits(m[4]),lang:'num'});
+  }
+  return toks;
+}
+const PREF=['وال','بال','كال','فال','لل','ال','و','ب','ل','ف'];
+const SUFF=['ها','هم','هن','كم','نا','ات','ون','ين','ان','وا','ه','ك','ي','ا'];
+function arCands(w){
+  const n=normAr(w);const out=[n];
+  const stems=new Set([n]);
+  const add=x=>{if(x.length>=3&&!stems.has(x)){stems.add(x);out.push(x)}};
+  for(const p of PREF) if(n.startsWith(p)&&n.length-p.length>=3) add(n.slice(p.length));
+  for(const s of [...stems]) for(const f of SUFF) if(s.endsWith(f)&&s.length-f.length>=3) add(s.slice(0,-f.length));
+  for(const s of [...stems]){ if(/^[تنا]/.test(s)&&s.length>=4) add('ي'+s.slice(1)); }
+  // stems with prefixes removed then suffix, covered above; also try adding ال removal after و
+  return out;
+}
+function lookupAr(words,i,maxN){
+  for(let n=Math.min(maxN,3,words.length-i);n>=1;n--){
+    const seg=words.slice(i,i+n);
+    if(seg.some(x=>x.forced||x.lang!=='ar')) continue;
+    if(n>1){
+      const k=seg.map(x=>normAr(x.t)).join(' ');
+      if(D.ar[k]!==undefined) return {e:D.entries[D.ar[k]],n};
+      const k2=seg.map((x,j)=>j===0?normAr(x.t):normAr(x.t).replace(/^ال/,'')).join(' ');
+      const k3=seg.map(x=>normAr(x.t).replace(/^ال/,'')).join(' ');
+      if(D.ar[k2]!==undefined) return {e:D.entries[D.ar[k2]],n};
+      if(D.ar[k3]!==undefined) return {e:D.entries[D.ar[k3]],n};
+    } else {
+      for(const c of arCands(seg[0].t)) if(D.ar[c]!==undefined) return {e:D.entries[D.ar[c]],n:1};
+    }
+  }
+  return null;
+}
+const EN_STEM=[['',''],['s',''],['es',''],['ed',''],['d',''],['ing',''],['ies','y'],['ing','e'],['ed','e'],['ly','']];
+function lookupEn(words,i){
+  for(let n=Math.min(3,words.length-i);n>=1;n--){
+    const seg=words.slice(i,i+n);
+    if(seg.some(x=>x.forced||x.lang!=='en')) continue;
+    const k=seg.map(x=>x.t.toLowerCase()).join(' ');
+    if(D.en[k]!==undefined) return {e:D.entries[D.en[k]],n};
+    if(n===1){
+      const w=seg[0].t.toLowerCase();
+      for(const [a,b] of EN_STEM){
+        if(a&&w.endsWith(a)&&w.length-a.length>=3){const s=w.slice(0,-a.length)+b; if(D.en[s]!==undefined) return {e:D.entries[D.en[s]],n:1};}
+      }
+    }
+  }
+  return null;
+}
+function phoneticAr(w){
+  let g='',t='';const s=w.replace(/[\u064b-\u065f\u0670\u0640]/g,'').replace(/^ال(?=.{3})/,'');
+  const chars=[...s];
+  chars.forEach((c,i)=>{
+    if(c==='ا'&&i>0&&i<chars.length-1&&!/[ا]/.test(chars[i-1])) return; // long alif inside the word is a vowel, skipped
+    if((c==='و'||c==='ي')&&i>0&&i<chars.length-1&&/[اوي]/.test(chars[i-1])===false&&false) return;
+    const p=AR_PH[c];if(p){g+=p;t+=AR_TR[c];}
+  });
+  return {g,t};
+}
+function phoneticEn(w){
+  const s=w.toLowerCase().replace(/'/g,'');let g='',t='',i=0;
+  while(i<s.length){
+    const di=s.slice(i,i+2);
+    if(EN_DI[di]){g+=EN_DI[di][0];t+=EN_DI[di][1];i+=2;continue}
+    const c=s[i];
+    if(s[i+1]===c&&EN_PH[c]){g+=EN_PH[c];t+=EN_TR[c];i+=2;continue}
+    if(EN_PH[c]){g+=EN_PH[c];t+=EN_TR[c]}
+    i++;
+  }
+  return {g,t};
+}
+function numGlyph(s){
+  const n=parseInt(s,10);
+  if(!(n>0)||n>999999) return null;
+  const parts=[['𓆼',1000],['𓍢',100],['𓎆',10]];
+  let r=n,g='';
+  if(r>=10000){return null}
+  for(const [sym,v] of parts){const c=Math.floor(r/v);r%=v;if(c){g+=sym.repeat(Math.min(c,9))}}
+  if(r) g+=NUM[r];
+  return g;
+}
+const STOP=new Set(['يا','the','a','an','is','are','am','was','were','be','been','of','that']);
+function translate(text){
+  const words=tokenize(text).filter(w=>!(w.lang==='en'&&!w.forced&&STOP.has(w.t.toLowerCase())));const items=[];let i=0;let isAr=words.some(w=>w.lang==='ar');
+  while(i<words.length){
+    const w=words[i];
+    if(w.forced){
+      const ph=AR_RE.test(w.t)?phoneticAr(w.t):phoneticEn(w.t);
+      items.push({src:w.t,kind:'name',g:ph.g,tr:ph.t,ar:'اسم (كتابة صوتية)'});i++;continue;
+    }
+    if(w.lang==='num'){
+      const g=numGlyph(w.t);
+      if(g){items.push({src:w.t,kind:'num',g,tr:w.t,ar:'رقم'});i++;continue}
+    }
+    if(w.lang==='ar'&&!w.forced&&normAr(w.t)==='الله'){items.push({src:w.t,kind:'skip',g:'',tr:'',ar:'—'});i++;continue}
+    let hit=null;
+    if(w.lang==='ar'&&normAr(w.t)==='ذهب'&&words.slice(i+1).some(x=>/^(الي|الى)$/.test(normAr(x.t)))) hit={e:D.entries[D.ar['يذهب']],n:1};
+    else if(w.lang==='ar') hit=lookupAr(words,i,3);
+    else if(w.lang==='en'){
+      // a capitalised word in the middle of a sentence is treated as a name
+      if(!(w.cap&&!w.first&&D.en[w.t.toLowerCase()]===undefined)) hit=lookupEn(words,i);
+    }
+    if(hit){
+      const src=words.slice(i,i+hit.n).map(x=>x.t).join(' ');
+      items.push({src,kind:'dict',g:hit.e.g,tr:hit.e.tr,ar:hit.e.ar0,pos:hit.e.pos,en:hit.e.en[0]});
+      i+=hit.n;continue;
+    }
+    const ph=w.lang==='ar'?phoneticAr(w.t):phoneticEn(w.t);
+    items.push({src:w.t,kind:'phon',g:ph.g,tr:ph.t,ar:'كتابة صوتية'});
+    i++;
+  }
+  // sentence order: verb first, then subject, then object (Egyptian)
+  let reordered=false;
+  if(items.length>=2){
+    const vi=items.findIndex(x=>x.kind==='dict'&&x.pos==='v');
+    if(vi>=0){
+      const verb=items[vi];
+      const prev=items[vi-1];
+      const neg=prev&&prev.kind==='dict'&&prev.tr==='nn'?prev:null;
+      const rest=items.filter((x,idx)=>x!==verb&&x!==neg);
+      const next=neg?[neg,verb,...rest]:[verb,...rest];
+      if(next.some((x,idx)=>x!==items[idx])){reordered=true;}
+      items.splice(0,items.length,...next);
+    }
+    if(!isAr){
+      for(let k=0;k<items.length-1;k++){
+        if(items[k].pos==='adj'&&items[k+1].pos==='n'){[items[k],items[k+1]]=[items[k+1],items[k]];reordered=true;k++}
+      }
+    }
+  }
+  // possessive suffix attaches to the noun before it (Egyptian: noun=suffix)
+  for(let k=0;k<items.length;k++){
+    if(items[k].pos==='poss'){
+      let t=k+1;while(t<items.length&&items[t].pos!=='n')t++;
+      if(t<items.length){const p=items.splice(k,1)[0];const nn=items[t-1];nn.g+=p.g;nn.tr+=p.tr;nn.src+=' + '+p.src;nn.ar+=' + '+p.src;k--;}
+    }
+  }
+  return {items,reordered,isAr};
+}
+
+const $=id=>document.getElementById(id);
+let last=null;
+function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function render(){
+  const text=$('inp').value.trim();
+  if(!text){$('out').style.display='none';return}
+  const useCart=$('cart').checked;
+  const r=translate(text);last={r,useCart};
+  if(!r.items.length){$('out').style.display='none';return}
+  const isCart=x=>useCart&&(x.kind==='name'||x.kind==='phon');
+  $('big').innerHTML=r.items.map(x=>x.g?`<span class="w${isCart(x)?' cart':''}">${x.g}</span>`:'').join(' ');
+  $('rows').innerHTML=r.items.map(x=>`<tr><td dir="auto">${esc(x.src)}</td><td class="g hiero">${x.g||'—'}</td><td class="tr">${esc(x.tr||'')}</td><td><span class="tag ${x.kind==='dict'?'dict':x.kind==='num'?'num':x.kind==='skip'?'':'phon'}">${x.kind==='dict'?'ترجمة من القاموس':x.kind==='num'?'رقم':x.kind==='skip'?'غير مكتوب':x.kind==='name'?'اسم، كتابة صوتية':'غير موجودة، كتابة صوتية'}</span>${x.kind==='dict'&&x.ar&&x.ar!==x.src?`<div style="color:var(--mute);font-size:13px;margin-top:3px">${esc(x.ar)}</div>`:''}</td></tr>`).join('');
+  let n='';
+  const phon=r.items.filter(x=>x.kind==='phon');
+  if(r.items.some(x=>x.kind==='skip')) n+=`<div class="note info">لفظ الجلالة «الله» لا يُكتب بالهيروغليفية، فتركناه خارج الترجمة احتراما له.</div>`;
+  const names=r.items.filter(x=>x.kind==='name');
+  if(phon.length) n+=`<div class="note warn">تنبيه: الكلمات التالية مش موجودة في القاموس فاتكتبت <b>بالصوت</b> (حرف بحرف) وليست ترجمة: <b dir="auto">${phon.map(x=>esc(x.src)).join('، ')}</b>.${useCart?' لو دي أسماء أشخاص فعرضناها في خرطوش.':''} الأسماء لها كتابة صوتية أصلا في المصرية القديمة، أما الكلمات العادية فقد يكون لها مقابل لم نضفه بعد.</div>`;
+  if(names.length&&!phon.length) n+=`<div class="note info">الأسماء بتتكتب بالصوت لأن ماليهاش معنى${useCart?'، وعرضناها في خرطوش':''}.</div>`;
+  if(r.reordered) n+=`<div class="note info">اتعاد ترتيب الجملة على نحو اللغة المصرية القديمة: <b>الفعل أولا، ثم الفاعل، ثم المفعول</b>.</div>`;
+  $('notes').innerHTML=n;
+  $('out').style.display='block';
+}
+function outText(){
+  if(!last) return '';
+  const u=last.useCart;
+  return last.r.items.filter(x=>x.g).map(x=>(u&&(x.kind==='name'||x.kind==='phon'))?'𓍹'+x.g+'𓍺':x.g).join(' ');
+}
+$('go').onclick=render;
+$('cart').onchange=render;
+$('inp').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();render()}});
+$('copy').onclick=async()=>{
+  const t=outText();if(!t)return;
+  try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
+  const b=$('copy');const o=b.textContent;b.textContent='تم النسخ ✓';setTimeout(()=>b.textContent=o,1400);
+};
+$('png').onclick=async()=>{
+  if(!last)return;
+  try{await document.fonts.load('80px KemetHiero',outText())}catch(e){}
+  const items=last.r.items.filter(x=>x.g);const u=last.useCart;
+  const W=1400,P=70,FS=84,LH=130;
+  const c=document.createElement('canvas');const ctx=c.getContext('2d');
+  c.width=W;
+  const fontStr=`${FS}px KemetHiero,"Noto Sans Egyptian Hieroglyphs",sans-serif`;
+  ctx.font=fontStr;
+  const gap=FS*0.45;
+  const lines=[[]];let x=0;
+  const measure=it=>{ctx.font=fontStr;return ctx.measureText(it.g).width+((u&&(it.kind==='name'||it.kind==='phon'))?FS*0.5:0)};
+  items.forEach(it=>{const w=measure(it);if(x+w>W-2*P&&lines[lines.length-1].length){lines.push([]);x=0}lines[lines.length-1].push({it,w});x+=w+gap});
+  const src=$('inp').value.trim();
+  c.height=P+lines.length*LH+190;
+  const g=ctx.createLinearGradient(0,0,0,c.height);g.addColorStop(0,'#1b1609');g.addColorStop(1,'#0d0b06');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,c.height);
+  ctx.strokeStyle='rgba(212,175,55,.7)';ctx.lineWidth=4;ctx.strokeRect(22,22,W-44,c.height-44);
+  ctx.textBaseline='middle';
+  lines.forEach((ln,li)=>{
+    const total=ln.reduce((a,b)=>a+b.w,0)+gap*(ln.length-1);
+    let px=(W-total)/2;const cy=P+LH*li+LH/2+10;
+    ln.forEach(({it,w})=>{
+      ctx.font=fontStr;ctx.fillStyle='#f3e7c3';ctx.textAlign='left';
+      const cart=u&&(it.kind==='name'||it.kind==='phon');
+      if(cart){
+        ctx.strokeStyle='#d4af37';ctx.lineWidth=5;const h=FS*1.25,r=h/2;
+        ctx.beginPath();ctx.roundRect(px,cy-h/2,w,h,r);ctx.stroke();
+        ctx.fillText(it.g,px+FS*0.25,cy);
+      } else ctx.fillText(it.g,px,cy);
+      px+=w+gap;
+    });
+  });
+  const by=P+lines.length*LH+30;
+  ctx.textAlign='center';ctx.direction='rtl';
+  ctx.fillStyle='#e9c86a';ctx.font='700 34px Cairo,Amiri,sans-serif';
+  ctx.fillText(src.length>70?src.slice(0,70)+'…':src,W/2,by+20);
+  ctx.fillStyle='#9a8f74';ctx.font='500 26px Cairo,sans-serif';
+  ctx.fillText('المترجم الهيروغليفي — مكتبة كيميت العظمي',W/2,by+80);
+  ctx.fillText('ترجمة تعليمية تقريبية',W/2,by+120);
+  c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='hieroglyphs-kemet.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},'image/png');
+};
+const EX=['مصر','أكل محمد الخبز','الملك يحب الحياة','رع في السماء','ماء وخبز وبيرة','the king loves life','My name is Sara','١٠٠٠ سنة','اهلا'];
+$('chips').innerHTML=EX.map(e=>`<button class="chip" dir="auto">${e}</button>`).join('');
+$('chips').addEventListener('click',e=>{if(e.target.classList.contains('chip')){$('inp').value=e.target.textContent;render()}});
+const q=new URLSearchParams(location.search).get('q');if(q){$('inp').value=q;render()}
+</script>
+</body>
+</html>
