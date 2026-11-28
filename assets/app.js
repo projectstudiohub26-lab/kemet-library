@@ -175,6 +175,86 @@ function wireReaderActions(uid, entry) {
   });
 }
 
+/* ---------- owner tools in the reader (visible only with an owner session, API hosts only) ---------- */
+let _ownerAuthed = null;
+async function ownerAuthed() {
+  if (_ownerAuthed !== null) return _ownerAuthed;
+  try {
+    const r = await fetch('api/status', { cache: 'no-store' });
+    if (!r.ok) throw new Error('no api');
+    const j = await r.json();
+    _ownerAuthed = !!j.authed;
+  } catch (e) { _ownerAuthed = false; }
+  return _ownerAuthed;
+}
+async function ownerApi(body) {
+  const r = await fetch('api/library', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  let j = {};
+  try { j = await r.json(); } catch (e) {}
+  return { ok: r.ok && j.ok !== false, data: j };
+}
+function ownerToolsHTML() {
+  return `<div class="reader-actions owner-actions">
+    <button class="r-act" id="own-edit" type="button" aria-label="تعديل المقال">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>
+      <span>تعديل</span>
+    </button>
+    <button class="r-act own-danger" id="own-del" type="button" aria-label="حذف المقال">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+      <span>حذف</span>
+    </button>
+  </div>`;
+}
+function wireOwnerTools(uid, si, a, m, od) {
+  const ed = document.getElementById('own-edit');
+  const dl = document.getElementById('own-del');
+  if (dl) dl.addEventListener('click', async () => {
+    if (!confirm('حذف هذا المقال من المكتبة؟ يمكن استعادته لاحقًا من سجل المحذوفات في بوابة الصاحب.')) return;
+    dl.disabled = true;
+    const r = await ownerApi({ action: 'deleteOriginal', u: String(uid), si });
+    if (r.ok) { _ownerData = null; toast('تم الحذف ✓'); location.hash = '#/'; }
+    else { dl.disabled = false; toast('تعذر الحذف — حاول مرة أخرى'); }
+  });
+  if (ed) ed.addEventListener('click', () => {
+    const cur = od.edited[String(uid)] || {};
+    const secs = [...new Set([...(m.series || []).map(s => s.name), ...((od && od.series) || []).map(s => s.name || s)])].filter(Boolean);
+    const curSec = cur.sec || m.series[si].name;
+    const ov = document.createElement('div');
+    ov.className = 'own-modal';
+    ov.innerHTML = `<div class="own-card">
+      <h3>تعديل المقال</h3>
+      <label>العنوان</label>
+      <input id="oe-title" type="text" value="${esc(cur.t || a.t || '')}">
+      <label>النص</label>
+      <textarea id="oe-text" rows="12">${esc(cur.x || a.x || '')}</textarea>
+      <label>القسم</label>
+      <select id="oe-sec">${secs.map(n => `<option value="${esc(n)}" ${n === curSec ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+      <div class="own-btns">
+        <button id="oe-save" class="r-act" type="button">حفظ التعديل</button>
+        <button id="oe-cancel" class="r-act" type="button">إلغاء</button>
+      </div>
+      <div id="oe-msg" class="own-msg"></div>
+    </div>`;
+    document.body.appendChild(ov);
+    ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+    ov.querySelector('#oe-cancel').addEventListener('click', () => ov.remove());
+    ov.querySelector('#oe-save').addEventListener('click', async () => {
+      const btn = ov.querySelector('#oe-save');
+      const title = ov.querySelector('#oe-title').value.trim();
+      const text = ov.querySelector('#oe-text').value;
+      const sec = ov.querySelector('#oe-sec').value;
+      if (!text.trim()) { ov.querySelector('#oe-msg').textContent = 'النص فارغ'; return; }
+      btn.disabled = true;
+      const r = await ownerApi({ action: 'editOriginal', u: String(uid), si, title, text, section: sec });
+      if (r.ok) { _ownerData = null; ov.remove(); toast('تم حفظ التعديل ✓'); viewArticle(uid); }
+      else { btn.disabled = false; ov.querySelector('#oe-msg').textContent = 'تعذر الحفظ — حاول مرة أخرى'; }
+    });
+  });
+}
+
 /* ---------- chrome ---------- */
 function setProgress(p) { $progress.style.width = (p * 100) + '%'; }
 let _posTm = null;
@@ -441,7 +521,7 @@ async function viewArticle(uid) {
   if (String(uid).startsWith('o')) return viewOwnerArticle(String(uid));
   document.body.classList.add('reading');
   setProgress(0);
-  const [m, am, od] = await Promise.all([manifest(), artmap(), ownerData()]);
+  const [m, am, od, isOwn] = await Promise.all([manifest(), artmap(), ownerData(), ownerAuthed()]);
   if (od.del.has(String(uid))) { location.hash = '#/'; return; }
   const pos = am[String(uid)];
   if (!pos) { location.hash = '#/'; return; }
@@ -473,6 +553,7 @@ async function viewArticle(uid) {
         ${a.f.length ? `<div class="flag-note">ملاحظة أرشيفية: ${esc(a.f.join('، '))}</div>` : ''}
       </header>
       ${readerActionsHTML(uid)}
+      ${isOwn ? ownerToolsHTML() : ''}
       <div class="reader-text">${paras.map(p => `<p>${esc(p)}</p>`).join('')}</div>
       ${a.p.length ? `<div class="reader-imgs">${a.p.map(k => `<img loading="lazy" src="img/${k}.webp" alt="صورة من المقال" data-lb>`).join('')}</div>` : ''}
       ${(() => {
@@ -503,6 +584,7 @@ async function viewArticle(uid) {
   </div>
   ${footHTML(m)}`;
   wireReaderActions(uid, { u: uid, si, t: a.t || snippet(a.x, 60), d: a.d, sec: s.name });
+  if (isOwn) wireOwnerTools(uid, si, a, m, od);
   const last = getLast();
   const back = last && String(last.u) === String(uid) && last.pos ? last.pos : 0;
   saveLast({ u: uid, si, t: a.t || snippet(a.x, 60), d: a.d, pos: 0 });

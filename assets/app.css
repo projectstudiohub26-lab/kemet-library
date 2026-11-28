@@ -396,3 +396,30 @@ button { font-family: var(--font-ui); cursor: pointer; }
 }
 #translator-btn:hover { background: var(--card2); border-color: var(--gold); box-shadow: 0 0 14px rgba(212,175,55,.25); }
 @media (max-width: 480px) { #translator-btn span:not(.glyph) { display: none; } #translator-btn { padding: 7px 12px; } }
+
+/* owner edit/delete tools in the reader (owner session only) */
+.owner-actions { margin-top: -6px; }
+.own-danger { color: #e08080 !important; }
+.own-modal {
+  position: fixed; inset: 0; z-index: 60;
+  background: rgba(0,0,0,.72); backdrop-filter: blur(3px);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 5vh 14px 14px; overflow-y: auto;
+}
+.own-card {
+  background: var(--card); border: 1px solid var(--gold-dim); border-radius: 18px;
+  padding: 18px; width: 100%; max-width: 640px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.own-card h3 { margin: 0 0 4px; color: var(--gold); font-size: 18px; }
+.own-card label { font-size: 13px; color: var(--gold2); }
+.own-card input, .own-card textarea, .own-card select {
+  background: var(--bg, #12100a); color: inherit;
+  border: 1px solid var(--gold-dim); border-radius: 10px;
+  padding: 9px 12px; font-size: 15px; font-family: inherit;
+  width: 100%; box-sizing: border-box; resize: vertical;
+}
+.own-card input:focus, .own-card textarea:focus, .own-card select:focus { outline: none; border-color: var(--gold); }
+.own-btns { display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+.own-msg { min-height: 18px; font-size: 13px; color: #e08080; }
+.reader-actions { flex-wrap: wrap; }
