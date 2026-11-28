@@ -56,7 +56,7 @@ async function readJson(pathname, fallback) {
     const { blobs } = await list({ prefix: pathname, limit: 5 });
     const b = blobs.find(x => x.pathname === pathname);
     if (!b) return { url: null, data: fallback };
-    const r = await fetch(b.url, { cache: 'no-store' });
+    const r = await fetch(b.downloadUrl || b.url, { cache: 'no-store' });
     if (!r.ok) return { url: b.url, data: fallback };
     return { url: b.url, data: await r.json() };
   } catch (e) { return { url: null, data: fallback }; }
