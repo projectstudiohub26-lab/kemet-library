@@ -1,11 +1,24 @@
 const crypto = require('crypto');
 const { put, list } = require('@vercel/blob');
 
-const INDEX_PATH = 'owner/index.json';
-const CONFIG_PATH = 'owner/config.json';
+const PREFIX = (process.env.OWNER_PREFIX || 'owner').replace(/\/+$/, '') + '/';
+const INDEX_PATH = PREFIX + 'index.json';
+const CONFIG_PATH = PREFIX + 'config.json';
+
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no I, L, O, 0, 1
 
 function sha256(s) { return crypto.createHash('sha256').update(String(s)).digest('hex'); }
 function scryptHash(pw, salt) { return crypto.scryptSync(String(pw), salt, 32).toString('hex'); }
+function makeRecoveryCode() {
+  const bytes = crypto.randomBytes(20);
+  const groups = [];
+  for (let g = 0; g < 5; g++) {
+    let s = '';
+    for (let i = 0; i < 4; i++) s += CODE_ALPHABET[bytes[g * 4 + i] % 32];
+    groups.push(s);
+  }
+  return groups.join('-');
+}
 
 function parseCookies(req) {
   const h = req.headers.cookie || '';
@@ -55,4 +68,4 @@ async function writeJson(pathname, data) {
   });
   return b.url;
 }
-module.exports = { INDEX_PATH, CONFIG_PATH, sha256, scryptHash, sessionCookie, clearCookie, isAuthed, readJson, writeJson, crypto };
+module.exports = { INDEX_PATH, CONFIG_PATH, sha256, scryptHash, makeRecoveryCode, sessionCookie, clearCookie, isAuthed, readJson, writeJson, crypto };

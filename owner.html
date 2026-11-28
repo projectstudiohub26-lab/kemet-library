@@ -54,6 +54,11 @@ button:disabled { opacity: .5; cursor: default; }
 a.back { color: var(--gold); font-size: 13px; text-decoration: none; }
 .notice { text-align: center; color: var(--muted); font-size: 14px; line-height: 2; }
 .notice a { color: var(--gold); }
+.small-link { display: block; text-align: center; color: var(--gold); font-size: 13px; margin-top: 14px; cursor: pointer; text-decoration: underline; }
+.code-box { direction: ltr; text-align: center; font-family: monospace; font-size: 19px; letter-spacing: 1px; background: var(--bg); border: 1px solid var(--gold-dim); border-radius: 10px; padding: 14px 10px; color: var(--gold2); margin-top: 12px; user-select: all; word-break: break-all; }
+.code-warn { text-align: center; color: #e0b080; font-size: 13px; margin-top: 10px; line-height: 1.9; }
+.mini-btn { width: auto; padding: 8px 18px; font-size: 13px; margin-top: 10px; }
+hr.sep { border: none; border-top: 1px solid var(--line); margin: 20px 0; }
 </style>
 </head>
 <body>
@@ -87,6 +92,29 @@ a.back { color: var(--gold); font-size: 13px; text-decoration: none; }
     <input type="password" id="l-pass" autocomplete="current-password">
     <button id="l-btn">دخول</button>
     <div class="msg" id="l-msg"></div>
+    <span class="small-link" id="l-forgot">نسيت كلمة السر؟</span>
+  </div>
+
+  <div id="v-recover" class="card hidden">
+    <h2>استعادة كلمة السر</h2>
+    <label>رمز الاستعادة</label>
+    <input type="text" id="r-code" autocomplete="off" style="direction:ltr;text-align:center" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX">
+    <label>كلمة السر الجديدة (٦ أحرف على الأقل)</label>
+    <input type="password" id="r-pass1" autocomplete="new-password">
+    <label>تأكيد كلمة السر</label>
+    <input type="password" id="r-pass2" autocomplete="new-password">
+    <button id="r-btn">تعيين كلمة سر جديدة</button>
+    <div class="msg" id="r-msg"></div>
+    <span class="small-link" id="r-back">← رجوع لتسجيل الدخول</span>
+  </div>
+
+  <div id="v-code" class="card hidden">
+    <h2>رمز الاستعادة الجديد</h2>
+    <p class="notice">احفظه الآن في مكان آمن — يظهر مرة واحدة فقط.</p>
+    <div class="code-box" id="vc-code"></div>
+    <button class="mini-btn" id="vc-copy">نسخ الرمز</button>
+    <p class="code-warn">لو نسيت كلمة السر يومًا، هذا الرمز هو طريقك الوحيد للاستعادة بنفسك.</p>
+    <button id="vc-done">تم، حفظته</button>
   </div>
 
   <div id="v-compose" class="hidden">
@@ -109,6 +137,26 @@ a.back { color: var(--gold); font-size: 13px; text-decoration: none; }
       <h2>منشوراتي</h2>
       <div class="posts-list" id="c-posts"></div>
     </div>
+    <div class="card">
+      <h2>الأمان</h2>
+      <label>كلمة السر الحالية</label>
+      <input type="password" id="ch-cur" autocomplete="current-password">
+      <label>كلمة السر الجديدة (٦ أحرف على الأقل)</label>
+      <input type="password" id="ch-pass1" autocomplete="new-password">
+      <label>تأكيد كلمة السر الجديدة</label>
+      <input type="password" id="ch-pass2" autocomplete="new-password">
+      <button id="ch-btn">تغيير كلمة السر</button>
+      <div class="msg" id="ch-msg"></div>
+      <hr class="sep">
+      <p class="notice" style="text-align:right;font-size:13px">رمز الاستعادة يتيح لك تعيين كلمة سر جديدة بنفسك لو نسيتها. احتفظ به في مكان آمن — لا نحتفظ إلا ببصمته، فلا يمكن لأحد قراءته.</p>
+      <button class="ghost" id="g-btn">إنشاء رمز استعادة جديد</button>
+      <div id="g-code-area" class="hidden">
+        <div class="code-box" id="g-code"></div>
+        <button class="mini-btn" id="g-copy">نسخ الرمز</button>
+        <p class="code-warn">احفظه الآن — لن يظهر مرة أخرى. أي رمز أقدم لم يعد يعمل.</p>
+      </div>
+      <div class="msg" id="g-msg"></div>
+    </div>
     <p style="text-align:center;margin-top:10px">
       <a class="back" href="/">← عرض المكتبة</a> &nbsp;·&nbsp; <a class="back" href="#" id="c-logout">تسجيل الخروج</a>
     </p>
@@ -119,7 +167,7 @@ a.back { color: var(--gold); font-size: 13px; text-decoration: none; }
 import { upload } from 'https://esm.sh/@vercel/blob@1.1.1/client';
 
 const $ = id => document.getElementById(id);
-const show = id => { for (const v of ['v-loading','v-noapi','v-setup','v-login','v-compose']) $(v).classList.add('hidden'); $(id).classList.remove('hidden'); };
+const show = id => { for (const v of ['v-loading','v-noapi','v-setup','v-login','v-recover','v-code','v-compose']) $(v).classList.add('hidden'); $(id).classList.remove('hidden'); };
 const msg = (id, t, cls) => { const e = $(id); e.textContent = t; e.className = 'msg ' + (cls || ''); };
 
 let status = null;
@@ -164,6 +212,35 @@ async function doLogin() {
   if (r.ok) initComposer();
   else msg('l-msg', 'كلمة السر غير صحيحة', 'err');
 }
+
+// forgot-password flow: one-time recovery code -> new password -> fresh code
+$('l-forgot').onclick = () => { msg('r-msg', '', ''); show('v-recover'); };
+$('r-back').onclick = () => show('v-login');
+$('r-btn').onclick = async () => {
+  const code = $('r-code').value.trim(), p1 = $('r-pass1').value, p2 = $('r-pass2').value;
+  if (!code) return msg('r-msg', 'اكتب رمز الاستعادة', 'err');
+  if (p1 !== p2) return msg('r-msg', 'كلمتا السر غير متطابقتين', 'err');
+  $('r-btn').disabled = true;
+  const r = await post('/api/recovery', { action: 'reset', code, password: p1 });
+  $('r-btn').disabled = false;
+  if (r.ok) { showCode(r.data.code); }
+  else if (r.data.error === 'bad_code') msg('r-msg', 'رمز الاستعادة غير صحيح', 'err');
+  else if (r.data.error === 'no_code') msg('r-msg', 'لم يتم إنشاء رمز استعادة بعد — ادخل بكلمة السر وأنشئه من بطاقة الأمان', 'err');
+  else if (r.data.error === 'weak') msg('r-msg', 'كلمة السر قصيرة (٦ أحرف على الأقل)', 'err');
+  else msg('r-msg', 'حدث خطأ — حاول مرة أخرى', 'err');
+};
+
+function showCode(code) {
+  $('vc-code').textContent = code;
+  show('v-code');
+}
+async function copyText(t, btn) {
+  try { await navigator.clipboard.writeText(t); btn.textContent = 'تم النسخ ✓'; }
+  catch { btn.textContent = 'حدّد الرمز وانسخه يدويًا'; }
+  setTimeout(() => { btn.textContent = 'نسخ الرمز'; }, 2000);
+}
+$('vc-copy').onclick = () => copyText($('vc-code').textContent, $('vc-copy'));
+$('vc-done').onclick = () => initComposer();
 
 let sections = [], myPosts = [], pending = [];
 
@@ -255,6 +332,32 @@ $('c-btn').onclick = async () => {
 };
 
 $('c-logout').onclick = async e => { e.preventDefault(); await post('/api/logout'); location.reload(); };
+
+// security card: change password + recovery code
+$('ch-btn').onclick = async () => {
+  const cur = $('ch-cur').value, p1 = $('ch-pass1').value, p2 = $('ch-pass2').value;
+  if (p1 !== p2) return msg('ch-msg', 'كلمتا السر الجديدتان غير متطابقتين', 'err');
+  $('ch-btn').disabled = true;
+  const r = await post('/api/change', { current: cur, password: p1 });
+  $('ch-btn').disabled = false;
+  if (r.ok) { msg('ch-msg', 'تم تغيير كلمة السر ✓', 'ok'); $('ch-cur').value = ''; $('ch-pass1').value = ''; $('ch-pass2').value = ''; }
+  else if (r.data.error === 'bad_current') msg('ch-msg', 'كلمة السر الحالية غير صحيحة', 'err');
+  else if (r.data.error === 'weak') msg('ch-msg', 'كلمة السر قصيرة (٦ أحرف على الأقل)', 'err');
+  else msg('ch-msg', 'حدث خطأ — حاول مرة أخرى', 'err');
+};
+$('g-btn').onclick = async () => {
+  if (!$('g-code-area').classList.contains('hidden') || confirm('إنشاء رمز جديد يلغي أي رمز أقدم. متابعة؟')) {
+    $('g-btn').disabled = true;
+    const r = await post('/api/recovery', { action: 'generate' });
+    $('g-btn').disabled = false;
+    if (r.ok) {
+      $('g-code').textContent = r.data.code;
+      $('g-code-area').classList.remove('hidden');
+      msg('g-msg', '', '');
+    } else msg('g-msg', 'حدث خطأ — حاول مرة أخرى', 'err');
+  }
+};
+$('g-copy').onclick = () => copyText($('g-code').textContent, $('g-copy'));
 </script>
 </body>
 </html>
