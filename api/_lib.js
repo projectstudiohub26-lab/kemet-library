@@ -64,7 +64,7 @@ async function readJson(pathname, fallback) {
 async function writeJson(pathname, data) {
   const b = await put(pathname, JSON.stringify(data), {
     access: 'public', addRandomSuffix: false, allowOverwrite: true,
-    contentType: 'application/json', cacheControlMaxAge: 30,
+    contentType: 'application/json', cacheControlMaxAge: 0,
   });
   return b.url;
 }
