@@ -14,7 +14,7 @@ function makeRecoveryCode() {
   const groups = [];
   for (let g = 0; g < 5; g++) {
     let s = '';
-    for (let i = 0; i < 4; i++) s += CODE_ALPHABET[bytes[g * 4 + i] % 32];
+    for (let i = 0; i < 4; i++) s += CODE_ALPHABET[bytes[g * 4 + i] % CODE_ALPHABET.length];
     groups.push(s);
   }
   return groups.join('-');
